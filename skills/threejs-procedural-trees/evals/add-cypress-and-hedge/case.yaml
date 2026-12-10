@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: add-cypress-and-hedge
+expected_outcome: |
+  Two drop-in functions that build a columnar cypress and a box hedge from instanced leaf geometry placed on an envelope shape, with a wind animation driven by a time uniform, and a note on which uniforms to update per frame.

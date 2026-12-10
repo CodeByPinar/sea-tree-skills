@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: olive-tree-no-assets
+expected_outcome: |
+  A single self-contained HTML page using Three.js r160 that draws an olive tree with a branching trunk and many individual leaves, lit by a directional light with shadows, loading no models or image textures.

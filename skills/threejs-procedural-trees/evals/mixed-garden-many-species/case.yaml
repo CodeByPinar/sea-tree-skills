@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: mixed-garden-many-species
+expected_outcome: |
+  A page that draws a birch, a weeping willow, spruces, ferns, grass and flowers from code, each with a recognisably different silhouette, with textured bark and trunks that flow into their limbs, loading no models or images.

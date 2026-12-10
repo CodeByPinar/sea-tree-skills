@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: fix-mirror-horizon
+expected_outcome: |
+  An explanation and concrete GLSL changes that fade waves by pixel footprint, turn the faded slope variance into roughness that lowers Fresnel and changes what the far water reflects, and replace the pow-based highlight with a slope-distribution glint.

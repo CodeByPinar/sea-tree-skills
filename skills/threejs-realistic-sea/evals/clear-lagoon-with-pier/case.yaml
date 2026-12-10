@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: clear-lagoon-with-pier
+expected_outcome: |
+  A single self-contained index.html using Three.js r160 that shows clear water over a visible sandy bottom, a pier that continues below the waterline, and a crate that bobs with the waves.
