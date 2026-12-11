@@ -207,8 +207,18 @@ Reference files: [species](skills/threejs-procedural-trees/references/species.md
 - For all your projects: `~/.claude/skills/threejs-realistic-sea/`
 - For one project: `<project>/.claude/skills/threejs-realistic-sea/`
 
-**claude.ai and the desktop app.** Go to Customize > Plugins > Add > Add marketplace and enter
-`CodeByPinar/sea-tree-skills`.
+**claude.ai and the desktop app, as skill files.** Download the file for the skill you want and
+upload it where you manage your skills in Claude. Uploading custom skills depends on your plan and,
+in an organization, on what your admin allows.
+
+- [`threejs-realistic-sea.skill`](https://github.com/CodeByPinar/sea-tree-skills/releases/latest/download/threejs-realistic-sea.skill)
+- [`threejs-procedural-trees.skill`](https://github.com/CodeByPinar/sea-tree-skills/releases/latest/download/threejs-procedural-trees.skill)
+
+Each file is a zip of the skill folder (instructions, references and working code, without the
+test cases). All releases are on the [releases page](https://github.com/CodeByPinar/sea-tree-skills/releases).
+
+**claude.ai and the desktop app, as a marketplace.** Go to Customize > Plugins > Add > Add
+marketplace and enter `CodeByPinar/sea-tree-skills`.
 
 ## Use
 

@@ -206,8 +206,18 @@ Başvuru belgeleri (İngilizce): [türler](skills/threejs-procedural-trees/refer
 - Tüm projeleriniz için: `~/.claude/skills/threejs-realistic-sea/`
 - Tek proje için: `<proje>/.claude/skills/threejs-realistic-sea/`
 
-**claude.ai ve masaüstü uygulaması.** Customize > Plugins > Add > Add marketplace yolunu izleyip
-`CodeByPinar/sea-tree-skills` yazın.
+**claude.ai ve masaüstü uygulaması, skill dosyası olarak.** İstediğiniz skill'in dosyasını indirin
+ve Claude'da skill'lerinizi yönettiğiniz yerden yükleyin. Özel skill yükleyebilmek planınıza ve bir
+kuruluştaysanız yöneticinizin iznine bağlıdır.
+
+- [`threejs-realistic-sea.skill`](https://github.com/CodeByPinar/sea-tree-skills/releases/latest/download/threejs-realistic-sea.skill)
+- [`threejs-procedural-trees.skill`](https://github.com/CodeByPinar/sea-tree-skills/releases/latest/download/threejs-procedural-trees.skill)
+
+Her dosya, skill klasörünün zip hâlidir (yönerge, başvuru belgeleri ve çalışan kod; test
+senaryoları dahil değildir). Tüm sürümler [sürümler sayfasında](https://github.com/CodeByPinar/sea-tree-skills/releases).
+
+**claude.ai ve masaüstü uygulaması, pazar yeri olarak.** Customize > Plugins > Add > Add marketplace
+yolunu izleyip `CodeByPinar/sea-tree-skills` yazın.
 
 ## Kullanım
 
