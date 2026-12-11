@@ -26,7 +26,7 @@ Each `levels[]` row:
 |---|---|
 | `end` | forks at the parent's tip |
 | `leader` | the first fork continues the parent in the same tube, at a shallow angle |
-| `side`, `from`, `to` | side shoots, and the stretch of the parent they leave from |
+| `side`, `from`, `upto` | side shoots, and the stretch of the parent they leave from |
 | `whorl` | side shoots per ring (conifers); omit for a spiral |
 | `angle` | angle from the parent's direction |
 | `len`, `lenTip` | length; `lenTip` scales it for shoots near the parent's tip (1 = same, 0.1 = cone) |

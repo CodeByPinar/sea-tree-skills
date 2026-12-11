@@ -45,7 +45,6 @@ Each skill contains:
   only when it needs them.
 - Working code to start from, embedded in `references/` as code blocks. The same files are kept in
   runnable form in [`examples/`](examples/).
-- `evals/`: test cases that measure whether the skill helps.
 
 ## Skill 1: realistic sea on a flat plane
 
@@ -193,7 +192,7 @@ function frame(dt) {
 `kit.plant(name, x, z, opts)` accepts `y` and `yaw` for every species, and size options such as
 `scale`, `height`, `radius` or `count` depending on the species.
 [`species.md`](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md) describes each species. `kit.species` is
-the list of names, and `kit.tools` exposes the builders for adding a species that is not there.
+the list of names, and `kit.builders` exposes the building functions for adding a species that is not there.
 
 Reference files: [species](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md),
 [branches and bark](plugins/sea-tree/skills/threejs-procedural-trees/references/branches-and-bark.md),
@@ -286,12 +285,11 @@ sea-tree-skills/
 │   └── skills/
 │       ├── threejs-realistic-sea/
 │       │   ├── SKILL.md
-│       │   ├── references/      waves, underwater layer, surface layer, pitfalls, starter page
-│       │   └── evals/           2 test cases
+│       │   └── references/      waves, underwater layer, surface layer, pitfalls, starter page
 │       └── threejs-procedural-trees/
 │           ├── SKILL.md
-│           ├── references/      species, branches and bark, foliage material, module
-│           └── evals/           3 test cases
+│           └── references/      species, branches and bark, foliage material, module
+├── evals/                       test cases: 2 for the sea skill, 3 for the tree skill
 ├── examples/                    runnable code: sea-starter.html, plants.js, plant-gallery.html
 ├── tools/                       embed_examples.py, which copies examples/ into the references
 ├── docs/images/                 the pictures in this README
@@ -301,16 +299,21 @@ sea-tree-skills/
 
 ## Test cases
 
-Each skill has test cases under `evals/`: a prompt, a description of a good result and one grader
-file per check. With Claude Code 2.1.269 or later, from a skill folder under `plugins/sea-tree/skills/`:
+Each skill has test cases under `evals/` at the repository root: a prompt, a description of a good
+result and one grader file per check. They are kept outside the plugin folder because the Claude
+directory does not accept test settings inside a plugin.
+
+`claude plugin eval` looks for cases inside the plugin, so copy one skill's cases in first. With
+Claude Code 2.1.269 or later, from the repository root:
 
 ```
-claude plugin eval . --allow-tools Write,Edit,Bash
+cp -r evals/threejs-realistic-sea plugins/sea-tree/evals
+claude plugin eval plugins/sea-tree --allow-tools Write,Edit,Bash
 ```
 
-This runs each case with and without the skill and reports the difference. These are real, billed
-model runs. No results are recorded in this repository yet, so how much the skills improve Claude's
-output has not been measured.
+This runs each case with and without the plugin and reports the difference. These are real, billed
+model runs. The copied folder is ignored by git. No results are recorded in this repository yet, so
+how much the skills improve Claude's output has not been measured.
 
 ## Limits
 

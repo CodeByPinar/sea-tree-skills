@@ -2,6 +2,8 @@
 
 The complete plant module (Three.js r160, ES module). Save the code block below as `plants.js`, unchanged, and import `createPlantKit` from it. Copy the block out with a tool rather than retyping it: it is long, and the species tables are easy to damage.
 
+The block declares `createPlantKit` as a plain function. When you save it as a module file, put the module keyword that makes a function importable in front of `function createPlantKit`.
+
 It imports `three` as a bare module name, so the page that uses it needs an import map or a bundler that resolves `three`.
 
 ```js
@@ -20,7 +22,7 @@ const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = hex => new THREE.Color(hex);
 const sstep = THREE.MathUtils.smoothstep;
 
-export function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101, wind = 1 }) {
+function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101, wind = 1 }) {
   const Q = quality;
   let s0 = seed;
   const rnd = () => {                                   // seeded, so a scene is the same on every load
@@ -195,14 +197,14 @@ vec4 mvPosition = vec4(transformed, 1.0);
 #endif
 {
   float fl = sin(uTime*5.3 + aCrown.w + mvPosition.y*2.0)*uSway.y*uWind*clamp(position.y, 0.0, 1.0);   // flutter at the sprig's tip
-  mvPosition.xz += windBend(modelMatrix[3].xyz, mvPosition.y, uSway.x/(uSway.z*uSway.z)) + aCrown.xz*fl;
+  mvPosition.xz += windBend(vec3(modelMatrix[3]), mvPosition.y, uSway.x/(uSway.z*uSway.z)) + aCrown.xz*fl;
   mvPosition.y += fl*0.6;
 }
 mvPosition = modelViewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;
 `;
   const WIND_WOOD = `
-transformed.xz += windBend(modelMatrix[3].xyz, transformed.y, aBark.w);`;
+transformed.xz += windBend(vec3(modelMatrix[3]), transformed.y, aBark.w);`;
 
   /* ================= foliage material ================= */
   const FOLIAGE_VERT_HEAD = `#include <common>
@@ -212,14 +214,14 @@ uniform vec3 uSway;` + WIND_GUST;
   function foliage(o) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: o.rough ?? 0.6 });
     const own = { uBack: { value: C(o.back ?? 0xffffff) }, uBackMix: { value: o.backMix ?? 0 }, uTrans: { value: o.trans ?? 0.3 }, uSway: { value: v3(o.bend ?? 0.02, o.flutter ?? 0.01, o.height ?? 5) } };
-    m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, own, U);
-      sh.vertexShader = sh.vertexShader
+    m.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, own, U);
+      shader.vertexShader = shader.vertexShader
         .replace('#include <common>', FOLIAGE_VERT_HEAD)
         .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
-transformedNormal = normalize(mix(transformedNormal, normalMatrix*aCrown.xyz, 0.5));`)
+transformedNormal = normalize(mix(transformedNormal, normalMatrix*vec3(aCrown), 0.5));`)
         .replace('#include <project_vertex>', WIND_FOLIAGE);
-      sh.fragmentShader = sh.fragmentShader
+      shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
 uniform vec3 uBack, uSunDir, uSunColor;
 uniform float uBackMix, uTrans;`)
@@ -237,9 +239,9 @@ normal = normalize(vNormal);`)
     m.customProgramCacheKey = () => 'foliage';
     // shadow pass: a depth material with the same wind, so leaf shadows move with the leaves
     const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-    dm.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, own, U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', FOLIAGE_VERT_HEAD).replace('#include <project_vertex>', WIND_FOLIAGE);
+    dm.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, own, U);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', FOLIAGE_VERT_HEAD).replace('#include <project_vertex>', WIND_FOLIAGE);
     };
     dm.customProgramCacheKey = () => 'foliageDepth';
     m.userData.depth = dm;
@@ -254,16 +256,16 @@ normal = normalize(vNormal);`)
   function barkMat(o) {
     const m = new THREE.MeshStandardMaterial({ roughness: o.rough ?? 0.95 });
     const own = { uBarkA: { value: C(o.a) }, uBarkB: { value: C(o.b) }, uBark: { value: new THREE.Vector4(o.type ?? 0, o.fa ?? 9, o.fv ?? 1.2, o.bump ?? 0.02) } };
-    m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, own, U);
-      sh.vertexShader = sh.vertexShader
+    m.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, own, U);
+      shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
 attribute vec4 aBark;
 varying vec3 vBark;
 uniform float uTime, uWind;` + WIND_GUST)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-vBark = aBark.xyz;` + WIND_WOOD);
-      sh.fragmentShader = sh.fragmentShader
+vBark = vec3(aBark);` + WIND_WOOD);
+      shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
 varying vec3 vBark;
 uniform vec3 uBarkA, uBarkB;
@@ -314,9 +316,9 @@ diffuseColor.rgb = bcol;`)
     return m;
   }
   const barkDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  barkDepth.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader
+  barkDepth.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, U);
+    shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aBark;
 uniform float uTime, uWind;` + WIND_GUST)
@@ -334,7 +336,7 @@ uniform float uTime, uWind;` + WIND_GUST)
 
   /* ================= instancing ================= */
   const _m = new THREE.Matrix4(), _x = v3(), _y = v3(), _z = v3(), _s = v3();
-  // items: { p, axis (sprig direction), face (hint for the leaf plane), s (scale), col (tint), crown (outward normal), ph (wind phase) }
+  // items: { p, axis (sprig direction), face (hint for the leaf plane), s (scale), col (tint), crown (outward normal), phase (wind phase) }
   function scatter(g, baseGeo, mat, items, shadow = true) {
     if (!items.length) return null;
     const geo = baseGeo.clone();                         // per-mesh clone: aCrown is an instanced attribute of the geometry
@@ -346,7 +348,7 @@ uniform float uTime, uWind;` + WIND_GUST)
       _z.normalize(); _x.crossVectors(_y, _z);
       _m.makeBasis(_x, _y, _z).scale(_s.setScalar(it.s)).setPosition(it.p);
       im.setMatrixAt(i, _m); im.setColorAt(i, it.col);
-      cr.set([it.crown.x, it.crown.y, it.crown.z, it.ph], i * 4);
+      cr.set([it.crown.x, it.crown.y, it.crown.z, it.phase], i * 4);
     });
     geo.setAttribute('aCrown', new THREE.InstancedBufferAttribute(cr, 4));
     im.castShadow = shadow; im.receiveShadow = true;
@@ -362,7 +364,7 @@ uniform float uTime, uWind;` + WIND_GUST)
     constructor() { this.p = []; this.b = []; this.i = []; }
     add(pts, radii, o = {}) {
       const sides = o.sides ?? 6, base = this.p.length / 3, T = v3(), N = v3(), B = v3(), pT = v3(), P = v3(), q = new THREE.Quaternion();
-      const ph = rnd() * 6.28, vOff = rnd() * 20;
+      const phase = rnd() * 6.28, vOff = rnd() * 20;
       let dist = 0;
       for (let j = 0; j < pts.length; j++) {
         if (j < pts.length - 1) T.subVectors(pts[j + 1], pts[j]).normalize();
@@ -372,8 +374,8 @@ uniform float uTime, uWind;` + WIND_GUST)
         for (let k = 0; k < sides; k++) {
           const a = k / sides * Math.PI * 2 + (o.twist ?? 0) * dist;
           let r = radii[j];
-          if (o.gnarl) r *= 1 + o.gnarl * (0.6 * Math.sin(3 * a + dist * 5 + ph) + 0.35 * Math.sin(5 * a - dist * 9 + ph));
-          if (o.flare) r *= 1 + o.flare * Math.exp(-dist * 4.5) * (0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.cos((o.roots ?? 4) * a + ph), 2));   // buttress lobes, not a skirt
+          if (o.gnarl) r *= 1 + o.gnarl * (0.6 * Math.sin(3 * a + dist * 5 + phase) + 0.35 * Math.sin(5 * a - dist * 9 + phase));
+          if (o.flare) r *= 1 + o.flare * Math.exp(-dist * 4.5) * (0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.cos((o.roots ?? 4) * a + phase), 2));   // buttress lobes, not a skirt
           if (o.collar) r *= 1 + o.collar * Math.exp(-dist * 9);                                                                           // swelling where a branch leaves its parent
           P.copy(pts[j]).addScaledVector(N, Math.cos(a) * r).addScaledVector(B, Math.sin(a) * r);
           this.p.push(P.x, P.y, P.z); this.b.push(k / sides * Math.PI * 2, dist + vOff, radii[j], 0);
@@ -418,13 +420,13 @@ uniform float uTime, uWind;` + WIND_GUST)
         const axis = pts[j + 1].clone().sub(pts[j]).normalize().multiplyScalar(F.mix.tan).addScaledVector(randUnit(), F.mix.rnd).addScaledVector(crown, F.mix.out);
         axis.y += F.mix.y;
         const size = (F.size[0] + (F.size[1] - F.size[0]) * rnd()) * (S.scale ?? 1);
-        items.push({ p, axis, crown, face: randUnit(), s: size, ph: rnd() * 6.28, dist: p.distanceTo(centre) });
+        items.push({ p, axis, crown, face: randUnit(), s: size, phase: rnd() * 6.28, dist: p.distanceTo(centre) });
         if (F.hang) {                                     // weeping: a curtain of strands, each hanging from the last
           const jx = (rnd() - 0.5) * 0.06, jz = (rnd() - 0.5) * 0.06, nH = Math.round(F.hang * (0.6 + 0.6 * rnd()));
           for (let k = 1; k <= nH; k++) {
             const q = v3(p.x + jx * k, p.y - k * size * 0.92, p.z + jz * k);
             if (q.y < 0.35) break;
-            items.push({ p: q, axis: v3(jx * 3, -1, jz * 3), crown: q.clone().sub(centre).normalize(), face: randUnit(), s: size, ph: rnd() * 6.28, dist: q.distanceTo(centre) });
+            items.push({ p: q, axis: v3(jx * 3, -1, jz * 3), crown: q.clone().sub(centre).normalize(), face: randUnit(), s: size, phase: rnd() * 6.28, dist: q.distanceTo(centre) });
           }
         }
       }
@@ -452,7 +454,7 @@ uniform float uTime, uWind;` + WIND_GUST)
       const opt = pre ? pre.opt : lvl === 0
         ? { sides: 16, gnarl: L.gnarl ?? 0.08, flare: L.flare ?? 0.6, roots: L.roots ?? 5, twist: L.twist ?? 0 }
         : { sides: lvl === 1 ? 10 : lvl === 2 ? 7 : 5, gnarl: lvl === 1 ? 0.06 : 0, collar };
-      const allPts = pre ? pre.pts.concat(pts.slice(1)) : pts, allRs = pre ? pre.rs.concat(rs.slice(1)) : rs;
+      const allPts = pre ? pre.pts.concat(pts.slice(1)) : pts, allRs = pre ? pre.radii.concat(rs.slice(1)) : rs;
       if (!hasLeader) tubes.add(allPts, allRs, opt);
       if (lvl >= F.from) foliageAlong(pts, lvl);
       if (!N) return;
@@ -460,8 +462,8 @@ uniform float uTime, uWind;` + WIND_GUST)
       const nSide = Math.round(N.side ?? 0), rings = N.whorl ? Math.ceil(nSide / N.whorl) : 0;
       for (let k = 0; k < nSide; k++) {
         let f, az;
-        if (N.whorl) { const ring = Math.floor(k / N.whorl); f = N.from + (N.to - N.from) * (ring + 0.5) / rings; az = (k % N.whorl) * 6.283 / N.whorl + ring * 0.7 + rnd() * 0.3; }
-        else { f = N.from + (N.to - N.from) * (k + rnd() * 0.7) / nSide; az = k * 2.4 + rnd() * 0.8; }
+        if (N.whorl) { const ring = Math.floor(k / N.whorl); f = N.from + (N.upto - N.from) * (ring + 0.5) / rings; az = (k % N.whorl) * 6.283 / N.whorl + ring * 0.7 + rnd() * 0.3; }
+        else { f = N.from + (N.upto - N.from) * (k + rnd() * 0.7) / nSide; az = k * 2.4 + rnd() * 0.8; }
         const a = at(Math.min(f, 0.999)), lenK = N.len * (1 - (1 - (N.lenTip ?? 1)) * f) * (0.8 + 0.4 * rnd()) * (S.scale ?? 1);
         // start inside the parent so the junction is buried, and never be thicker than the parent there
         child(a.p.addScaledVector(a.t, -a.r * 0.3), a.t, az, N.angle * (0.85 + 0.3 * rnd()), lenK, Math.min(a.r * 0.85, r * N.r * (1 - 0.5 * f)), lvl, 0.4);
@@ -470,7 +472,7 @@ uniform float uTime, uWind;` + WIND_GUST)
       for (let c = 0; c < nEnd; c++) {
         const az = az0 + c * 6.283 / nEnd + (rnd() - 0.5) * 0.6, lenC = N.len * (0.8 + 0.4 * rnd()) * (S.scale ?? 1);
         // the first fork continues the parent as its leader, at a shallow angle and in the same tube
-        if (c === 0 && hasLeader) child(pos.clone(), d, az, N.angle * 0.3, lenC, rs[steps] * 0.94, lvl, 0, { pts: allPts, rs: allRs, opt });
+        if (c === 0 && hasLeader) child(pos.clone(), d, az, N.angle * 0.3, lenC, rs[steps] * 0.94, lvl, 0, { pts: allPts, radii: allRs, opt });
         else child(pos.clone().addScaledVector(d, -rs[steps] * 0.6), d, az, N.angle * (0.75 + 0.5 * rnd()), lenC, rs[steps] * N.r, lvl, 0.25);
       }
     }
@@ -497,7 +499,7 @@ uniform float uTime, uWind;` + WIND_GUST)
       if (!o.full && d.y < -0.3) d.y *= -0.5;                 // open underneath unless the plant is foliage to the ground
       d.normalize();
       const dep = (o.shell ?? 0.3) + (1 - (o.shell ?? 0.3)) * Math.sqrt(rnd());
-      items.push({ p: v3(d.x * rx * dep, cy + d.y * ry * dep, d.z * rz * dep), crown: d, ph: rnd() * 6.28, axis: d.clone().addScaledVector(randUnit(), o.jitter ?? 0.5).add(v3(0, o.up ?? 0.3, 0)), face: randUnit(), s: s0 + (s1 - s0) * rnd(), col: tint(0.5 + 0.5 * dep, o.spread ?? 0.3) });
+      items.push({ p: v3(d.x * rx * dep, cy + d.y * ry * dep, d.z * rz * dep), crown: d, phase: rnd() * 6.28, axis: d.clone().addScaledVector(randUnit(), o.jitter ?? 0.5).add(v3(0, o.up ?? 0.3, 0)), face: randUnit(), s: s0 + (s1 - s0) * rnd(), col: tint(0.5 + 0.5 * dep, o.spread ?? 0.3) });
     }
     return scatter(g, geo, mat, items);
   }
@@ -508,7 +510,7 @@ uniform float uTime, uWind;` + WIND_GUST)
       const t = (i + 0.5) / n, az = i * 2.39996 + rnd() * 0.3, tilt = tilt0 + (tilt1 - tilt0) * Math.pow(t, o.pow ?? 1) + (rnd() - 0.5) * 0.15;
       const out = v3(Math.cos(az), 0, Math.sin(az)), axis = v3(out.x * Math.sin(tilt), Math.cos(tilt), out.z * Math.sin(tilt));
       // the leaf plane faces up: 'face' is the up vector, which scatter() makes perpendicular to the axis
-      items.push({ p: v3(out.x * (o.r ?? 0.02), y0, out.z * (o.r ?? 0.02)), axis, face: v3(0, 1, 0).addScaledVector(out, -0.2), crown: axis.clone().lerp(v3(0, 1, 0), 0.5).normalize(), s: s0 + (s1 - s0) * rnd(), ph: rnd() * 6.28, col: tint(0.72 + 0.28 * (1 - t), o.spread ?? 0.2) });
+      items.push({ p: v3(out.x * (o.r ?? 0.02), y0, out.z * (o.r ?? 0.02)), axis, face: v3(0, 1, 0).addScaledVector(out, -0.2), crown: axis.clone().lerp(v3(0, 1, 0), 0.5).normalize(), s: s0 + (s1 - s0) * rnd(), phase: rnd() * 6.28, col: tint(0.72 + 0.28 * (1 - t), o.spread ?? 0.2) });
     }
     return scatter(g, geo, mat, items);
   }
@@ -533,8 +535,8 @@ uniform float uTime, uWind;` + WIND_GUST)
         trunk: { len: 1.35, r: 0.27, steps: 9, wobble: 0.28, up: 0.1, gnarl: 0.2, flare: 0.9, roots: 5, twist: 0.5, taper: 0.7 },
         levels: [
           { end: 4, leader: true, angle: 0.85, len: 1.55, r: 0.6, steps: 6, wobble: 0.45, up: 0.06 },
-          { end: 3, side: 2, from: 0.35, to: 0.75, angle: 0.7, len: 1.15, r: 0.62, steps: 4, wobble: 0.45, up: -0.02 },
-          { end: 4, side: 2, from: 0.35, to: 0.75, angle: 0.7, len: 0.8, r: 0.62, steps: 4, wobble: 0.45, up: -0.02 },
+          { end: 3, side: 2, from: 0.35, upto: 0.75, angle: 0.7, len: 1.15, r: 0.62, steps: 4, wobble: 0.45, up: -0.02 },
+          { end: 4, side: 2, from: 0.35, upto: 0.75, angle: 0.7, len: 0.8, r: 0.62, steps: 4, wobble: 0.45, up: -0.02 },
         ],
         foliage: { geo: sprig('olive', SPRIG.olive), mat: F.olive(), from: 2, per: [34, 40], span: [0.45, 0.2], size: [0.22, 0.37], mix: { tan: 0.55, rnd: 0.9, out: 0.45, y: -0.18 } } });
     },
@@ -544,9 +546,9 @@ uniform float uTime, uWind;` + WIND_GUST)
       growTree(g, { scale: sc, bark: BARK.oak, crownY: 4.6 * sc,
         trunk: { len: 2.1, r: 0.36, steps: 8, wobble: 0.12, up: 0.2, gnarl: 0.12, flare: 0.8, roots: 6, taper: 0.8 },
         levels: [
-          { end: 4, leader: true, side: 2, from: 0.55, to: 0.9, angle: 0.9, len: 2.5, r: 0.62, steps: 6, wobble: 0.4, up: 0.06 },
-          { end: 3, side: 2, from: 0.3, to: 0.8, angle: 0.75, len: 1.7, r: 0.62, steps: 5, wobble: 0.45, up: 0.02 },
-          { end: 3, side: 2, from: 0.3, to: 0.8, angle: 0.75, len: 1.05, r: 0.62, steps: 4, wobble: 0.5 },
+          { end: 4, leader: true, side: 2, from: 0.55, upto: 0.9, angle: 0.9, len: 2.5, r: 0.62, steps: 6, wobble: 0.4, up: 0.06 },
+          { end: 3, side: 2, from: 0.3, upto: 0.8, angle: 0.75, len: 1.7, r: 0.62, steps: 5, wobble: 0.45, up: 0.02 },
+          { end: 3, side: 2, from: 0.3, upto: 0.8, angle: 0.75, len: 1.05, r: 0.62, steps: 4, wobble: 0.5 },
         ],
         foliage: { geo: sprig('oak', SPRIG.broad(0x2a4f24, 0x4a7a30)), mat: F.broad(), from: 2, per: [14, 30], span: [0.4, 0.15], size: [0.3, 0.46], mix: { tan: 0.5, rnd: 0.9, out: 0.5, y: 0.05 } } });
     },
@@ -556,8 +558,8 @@ uniform float uTime, uWind;` + WIND_GUST)
       growTree(g, { scale: sc, bark: BARK.birch, crownY: 5.2 * sc,
         trunk: { len: 8, r: 0.14, steps: 14, wobble: 0.07, up: 0.3, gnarl: 0.03, flare: 0.35, roots: 4, taper: 0.12, lean: [0.1, 0.04] },
         levels: [
-          { side: 20, from: 0.32, to: 0.97, angle: 0.75, len: 2.3, lenTip: 0.3, r: 0.4, steps: 6, wobble: 0.3, up: 0.05, droop: 0.22 },
-          { side: 5, from: 0.3, to: 1, angle: 0.8, len: 0.9, r: 0.5, steps: 4, wobble: 0.4, droop: 0.45, minY: -0.9 },
+          { side: 20, from: 0.32, upto: 0.97, angle: 0.75, len: 2.3, lenTip: 0.3, r: 0.4, steps: 6, wobble: 0.3, up: 0.05, droop: 0.22 },
+          { side: 5, from: 0.3, upto: 1, angle: 0.8, len: 0.9, r: 0.5, steps: 4, wobble: 0.4, droop: 0.45, minY: -0.9 },
         ],
         foliage: { geo: sprig('small', SPRIG.small), mat: F.small(), from: 1, per: [6, 14], span: [0.5, 0.1], size: [0.22, 0.34], mix: { tan: 0.6, rnd: 0.6, out: 0.2, y: -0.45 }, spread: 0.35 } });
     },
@@ -568,8 +570,8 @@ uniform float uTime, uWind;` + WIND_GUST)
         trunk: { len: 2.3, r: 0.32, steps: 8, wobble: 0.15, up: 0.2, gnarl: 0.1, flare: 0.7, roots: 5, taper: 0.8 },
         levels: [
           { end: 4, leader: true, angle: 0.8, len: 2.4, r: 0.6, steps: 6, wobble: 0.35, up: 0.1 },
-          { end: 3, side: 2, from: 0.4, to: 0.8, angle: 0.75, len: 1.8, r: 0.6, steps: 5, wobble: 0.4, droop: 0.25 },
-          { end: 2, side: 5, from: 0.2, to: 0.95, angle: 0.9, len: 1.0, r: 0.6, steps: 4, wobble: 0.4, droop: 0.8, minY: -0.95 },
+          { end: 3, side: 2, from: 0.4, upto: 0.8, angle: 0.75, len: 1.8, r: 0.6, steps: 5, wobble: 0.4, droop: 0.25 },
+          { end: 2, side: 5, from: 0.2, upto: 0.95, angle: 0.9, len: 1.0, r: 0.6, steps: 4, wobble: 0.4, droop: 0.8, minY: -0.95 },
         ],
         foliage: { geo: sprig('willow', SPRIG.willow), mat: F.willow(), from: 3, per: [7], span: [0.2], size: [0.5, 0.7], mix: { tan: 0.2, rnd: 0.25, out: 0.1, y: -1 }, hang: 6 } });
     },
@@ -580,8 +582,8 @@ uniform float uTime, uWind;` + WIND_GUST)
         trunk: { len: 6.4, r: 0.26, steps: 12, wobble: 0.08, up: 0.3, gnarl: 0.05, flare: 0.5, roots: 5, taper: 0.72, lean: [0.12, -0.05] },
         levels: [
           { end: 6, leader: true, angle: 1.05, len: 2.5, r: 0.5, steps: 6, wobble: 0.3, up: 0.12 },
-          { end: 3, side: 2, from: 0.4, to: 0.85, angle: 0.8, len: 1.4, r: 0.6, steps: 4, wobble: 0.4, up: 0.08 },
-          { end: 3, side: 1, from: 0.5, to: 0.8, angle: 0.75, len: 0.8, r: 0.62, steps: 3, wobble: 0.4, up: 0.08 },
+          { end: 3, side: 2, from: 0.4, upto: 0.85, angle: 0.8, len: 1.4, r: 0.6, steps: 4, wobble: 0.4, up: 0.08 },
+          { end: 3, side: 1, from: 0.5, upto: 0.8, angle: 0.75, len: 0.8, r: 0.62, steps: 3, wobble: 0.4, up: 0.08 },
         ],
         foliage: { geo: sprig('pine', SPRIG.pine), mat: F.conifer(), from: 2, per: [7, 15], span: [0.5, 0.2], size: [0.32, 0.46], mix: { tan: 0.6, rnd: 0.5, out: 0.3, y: 0.3 } } });
     },
@@ -591,8 +593,8 @@ uniform float uTime, uWind;` + WIND_GUST)
       growTree(g, { scale: sc, bark: BARK.grey, crownY: 4.5 * sc,
         trunk: { len: 9.5, r: 0.17, steps: 14, wobble: 0.02, up: 0.5, gnarl: 0.02, flare: 0.4, roots: 5, taper: 0.06 },
         levels: [
-          { side: 45, whorl: 5, from: 0.1, to: 0.98, angle: 1.5, len: 2.6, lenTip: 0.1, r: 0.32, steps: 6, wobble: 0.12, droop: 0.12, up: 0.04, minY: -0.6 },
-          { side: 11, from: 0.2, to: 1, angle: 0.95, len: 0.75, lenTip: 0.5, r: 0.5, steps: 3, wobble: 0.2, droop: 0.2, minY: -0.8 },
+          { side: 45, whorl: 5, from: 0.1, upto: 0.98, angle: 1.5, len: 2.6, lenTip: 0.1, r: 0.32, steps: 6, wobble: 0.12, droop: 0.12, up: 0.04, minY: -0.6 },
+          { side: 11, from: 0.2, upto: 1, angle: 0.95, len: 0.75, lenTip: 0.5, r: 0.5, steps: 3, wobble: 0.2, droop: 0.2, minY: -0.8 },
         ],
         foliage: { geo: sprig('spruce', SPRIG.spruce), mat: F.conifer(), from: 1, per: [16, 9], span: [0.2, 0.05], size: [0.42, 0.62], mix: { tan: 0.9, rnd: 0.4, out: 0.0, y: -0.15 } } });
     },
@@ -609,7 +611,7 @@ uniform float uTime, uWind;` + WIND_GUST)
         p.y = y0 + t * Hc;
         const crown = out.clone(); crown.y = 0.2 + 0.6 * t; crown.normalize();
         const ao = 0.38 + 0.62 * sstep(dep, 0.45, 1), warm = rnd();
-        items.push({ p, crown, ph: rnd() * 6.28, s: (0.22 + 0.15 * rnd()) * (1 - 0.25 * t), axis: v3(0, 1, 0).addScaledVector(out, 0.3 + 0.45 * rnd()).addScaledVector(randUnit(), 0.25), face: out.clone().addScaledVector(randUnit(), 0.6), col: new THREE.Color(ao * (0.8 + 0.6 * warm), ao * (0.9 + 0.3 * warm), ao * (0.8 + 0.25 * rnd())) });
+        items.push({ p, crown, phase: rnd() * 6.28, s: (0.22 + 0.15 * rnd()) * (1 - 0.25 * t), axis: v3(0, 1, 0).addScaledVector(out, 0.3 + 0.45 * rnd()).addScaledVector(randUnit(), 0.25), face: out.clone().addScaledVector(randUnit(), 0.6), col: new THREE.Color(ao * (0.8 + 0.6 * warm), ao * (0.9 + 0.3 * warm), ao * (0.8 + 0.25 * rnd())) });
       }
       scatter(g, sprig('cypress', SPRIG.cypress), F.conifer(), items);
       const pts = [];
@@ -663,7 +665,7 @@ uniform float uTime, uWind;` + WIND_GUST)
     // A patch of grass tufts; dry straw tips by default, pass o.lush for green.
     grass(g, o = {}) {
       const r = o.radius ?? 0.8, items = [], geo = sprig(o.lush ? 'grassL' : 'grass', o.lush ? SPRIG.grass(0x2f5a1f, 0x7aa83a) : SPRIG.grass());
-      for (let i = 0; i < Math.round((o.count ?? 60) * Q); i++) { const a = rnd() * 6.283, d = r * Math.sqrt(rnd()); items.push({ p: v3(Math.cos(a) * d, 0, Math.sin(a) * d), axis: v3((rnd() - 0.5) * 0.3, 1, (rnd() - 0.5) * 0.3), face: randUnit(), s: (o.height ?? 0.35) * (0.6 + 0.8 * rnd()), crown: v3(0, 1, 0), ph: rnd() * 6.28, col: tint(0.85, 0.4) }); }
+      for (let i = 0; i < Math.round((o.count ?? 60) * Q); i++) { const a = rnd() * 6.283, d = r * Math.sqrt(rnd()); items.push({ p: v3(Math.cos(a) * d, 0, Math.sin(a) * d), axis: v3((rnd() - 0.5) * 0.3, 1, (rnd() - 0.5) * 0.3), face: randUnit(), s: (o.height ?? 0.35) * (0.6 + 0.8 * rnd()), crown: v3(0, 1, 0), phase: rnd() * 6.28, col: tint(0.85, 0.4) }); }
       scatter(g, geo, F.low(), items, false);
     },
     // A scatter of daisies and poppies among grass.
@@ -672,7 +674,7 @@ uniform float uTime, uWind;` + WIND_GUST)
       const kinds = [['daisy', SPRIG.flower(0xffffff, 0xf4f1e6, 12, 0.25, 0xf2c21a)], ['poppy', SPRIG.flower(0xd9281e, 0xf0503a, 5, 0.75, 0x2a1a1a)], ['cornflower', SPRIG.flower(0x3f5fd0, 0x7a94f0, 9, 0.45, 0x2a2a6a)]];
       for (const [key, maker] of kinds) {
         const items = [];
-        for (let i = 0; i < Math.round((o.count ?? 16) * Q); i++) { const a = rnd() * 6.283, d = r * Math.sqrt(rnd()); items.push({ p: v3(Math.cos(a) * d, 0, Math.sin(a) * d), axis: v3((rnd() - 0.5) * 0.35, 1, (rnd() - 0.5) * 0.35), face: randUnit(), s: 0.26 + 0.2 * rnd(), crown: v3(0, 1, 0), ph: rnd() * 6.28, col: tint(0.95, 0.15) }); }
+        for (let i = 0; i < Math.round((o.count ?? 16) * Q); i++) { const a = rnd() * 6.283, d = r * Math.sqrt(rnd()); items.push({ p: v3(Math.cos(a) * d, 0, Math.sin(a) * d), axis: v3((rnd() - 0.5) * 0.35, 1, (rnd() - 0.5) * 0.35), face: randUnit(), s: 0.26 + 0.2 * rnd(), crown: v3(0, 1, 0), phase: rnd() * 6.28, col: tint(0.95, 0.15) }); }
         scatter(g, sprig(key, maker), F.low(), items);
       }
       species.grass(g, { radius: r, count: 40, lush: true, height: 0.28 });
@@ -687,13 +689,14 @@ uniform float uTime, uWind;` + WIND_GUST)
       const g = new THREE.Group();
       g.position.set(x, opts.y ?? 0, z);
       g.rotation.y = opts.yaw ?? rnd() * 6.283;
-      species[name](g, opts);
+      const build = species[name];
+      build(g, opts);
       scene.add(g);
       return g;
     },
     update(dt) { U.uTime.value += dt; },
     // The toolkit, for building species that are not in the list.
-    tools: { Geo, leaf, blade, twig, Tubes, scatter, blob, rosette, growTree, foliage, barkMat, tint, rnd, randUnit, sprig },
+    builders: { Geo, leaf, blade, twig, Tubes, scatter, blob, rosette, growTree, foliage, barkMat, tint, rnd, randUnit, sprig },
   };
 }
 ```

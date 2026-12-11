@@ -10,7 +10,7 @@ compiled program while keeping their own uniform values.
 
 ## Per-instance attribute
 
-`aCrown` is a `vec4` `InstancedBufferAttribute`: `xyz` is the unit vector from the crown centre to
+`aCrown` is a `vec4` `InstancedBufferAttribute`: its first three components are the unit vector from the crown centre to
 the sprig, in the mesh's local space; `w` is a random phase for wind.
 
 An instanced attribute belongs to the geometry, so each `InstancedMesh` needs its own clone of the
@@ -22,7 +22,7 @@ crown normals.
 **Crown normal**, after the `defaultnormal_vertex` chunk:
 
 ```glsl
-transformedNormal = normalize(mix(transformedNormal, normalMatrix * aCrown.xyz, 0.5));
+transformedNormal = normalize(mix(transformedNormal, normalMatrix * vec3(aCrown), 0.5));
 ```
 
 A blend of 0.5 keeps leaf-level variation. Raise it toward 0.8 for dense, smooth crowns (clipped
@@ -37,7 +37,7 @@ float windGust(vec3 treePos, float y){ return 0.6*sin(t*0.8 + treePos.x*0.31 + t
 vec2  windBend(vec3 treePos, float y, float k){ float h = max(y, 0.0); return vec2(0.8, 0.6) * windGust(treePos, y) * k * h*h * wind; }
 
 float fl = sin(t*5.3 + aCrown.w + pos.y*2.0) * flutter * wind * clamp(position.y, 0.0, 1.0);
-pos.xz += windBend(modelMatrix[3].xyz, pos.y, bend / (height*height)) + aCrown.xz * fl;
+pos.xz += windBend(vec3(modelMatrix[3]), pos.y, bend / (height*height)) + aCrown.xz * fl;
 pos.y  += fl * 0.6;
 ```
 

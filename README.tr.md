@@ -44,7 +44,6 @@ Her skill şunları içerir:
   yalnızca gerektiğinde okur.
 - Üzerine kurulacak çalışan kod; `references/` içine kod bloğu olarak gömülüdür. Aynı dosyalar
   çalıştırılabilir hâlde [`examples/`](examples/) klasöründe durur.
-- `evals/`: skill'in işe yarayıp yaramadığını ölçen test senaryoları.
 
 ## Skill 1: düz panelde gerçekçi deniz
 
@@ -192,7 +191,7 @@ function frame(dt) {
 `kit.plant(ad, x, z, secenekler)` her türde `y` ve `yaw` kabul eder; türe göre `scale`, `height`,
 `radius` ya da `count` gibi boyut seçenekleri de vardır.
 [`species.md`](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md) her türü anlatır. `kit.species`
-ad listesidir; `kit.tools` ise listede olmayan bir türü eklemek için kurucuları açar.
+ad listesidir; `kit.builders` ise listede olmayan bir türü eklemek için kurucuları açar.
 
 Başvuru belgeleri (İngilizce): [türler](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md),
 [dallar ve kabuk](plugins/sea-tree/skills/threejs-procedural-trees/references/branches-and-bark.md),
@@ -285,12 +284,11 @@ sea-tree-skills/
 │   └── skills/
 │       ├── threejs-realistic-sea/
 │       │   ├── SKILL.md
-│       │   ├── references/      dalgalar, su altı katmanı, yüzey katmanı, tuzaklar, başlangıç sayfası
-│       │   └── evals/           2 test senaryosu
+│       │   └── references/      dalgalar, su altı katmanı, yüzey katmanı, tuzaklar, başlangıç sayfası
 │       └── threejs-procedural-trees/
 │           ├── SKILL.md
-│           ├── references/      türler, dallar ve kabuk, yaprak malzemesi, modül
-│           └── evals/           3 test senaryosu
+│           └── references/      türler, dallar ve kabuk, yaprak malzemesi, modül
+├── evals/                       test senaryoları: deniz için 2, ağaç için 3
 ├── examples/                    çalışan kod: sea-starter.html, plants.js, plant-gallery.html
 ├── tools/                       embed_examples.py: examples/ içeriğini başvuru belgelerine kopyalar
 ├── docs/images/                 bu README'deki görüntüler
@@ -300,16 +298,21 @@ sea-tree-skills/
 
 ## Test senaryoları
 
-Her skill'in `evals/` altında test senaryoları var: bir istek, iyi sonucun tarifi ve her denetim
-için bir değerlendirme dosyası. Claude Code 2.1.269 ya da sonrasıyla, `plugins/sea-tree/skills/` altındaki bir skill klasöründen:
+Her skill'in test senaryoları deponun kökündeki `evals/` klasöründedir: bir istek, iyi sonucun
+tarifi ve her denetim için bir değerlendirme dosyası. Eklenti klasörünün dışında tutulurlar, çünkü
+Claude dizini bir eklentinin içinde test ayarlarını kabul etmez.
+
+`claude plugin eval` senaryoları eklentinin içinde arar; bu yüzden önce bir skill'in senaryolarını
+içeri kopyalayın. Claude Code 2.1.269 ya da sonrasıyla, deponun kökünden:
 
 ```
-claude plugin eval . --allow-tools Write,Edit,Bash
+cp -r evals/threejs-realistic-sea plugins/sea-tree/evals
+claude plugin eval plugins/sea-tree --allow-tools Write,Edit,Bash
 ```
 
-Bu komut her senaryoyu skill ile ve skill olmadan çalıştırıp farkı raporlar. Bunlar gerçek,
-faturalanan model çalıştırmalarıdır. Bu depoda henüz kayıtlı bir sonuç yok; yani skill'lerin
-Claude'un çıktısını ne kadar iyileştirdiği ölçülmedi.
+Bu komut her senaryoyu eklentiyle ve eklenti olmadan çalıştırıp farkı raporlar. Bunlar gerçek,
+faturalanan model çalıştırmalarıdır. Kopyalanan klasörü git yok sayar. Bu depoda henüz kayıtlı bir
+sonuç yok; yani skill'lerin Claude'un çıktısını ne kadar iyileştirdiği ölçülmedi.
 
 ## Sınırlar
 

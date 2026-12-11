@@ -6,7 +6,8 @@ in examples/:
 
     python tools/embed_examples.py
 
-The CDN import map is left out of the embedded pages; the skill text tells Claude to add one.
+The embedded copies leave out the CDN import map and the module keyword in front of
+createPlantKit; the skill text tells Claude to add both.
 """
 import io, re, os
 
@@ -24,14 +25,16 @@ JOBS = [
      'one dropped line breaks the shader.\n\n'
      'The page imports `three` and `three/addons/` as bare module names. Before it runs, put an import '
      'map where the comment in `<head>` marks the place (or let the project\'s bundler resolve them). '
-     'Open the page through a local web server, not from the file system.\n\n'
+     'Open it from a locally served folder, not straight from the file system.\n\n'
      'Keys 1, 2 and 3 switch between the full image, the underwater layer alone and the surface layer '
-     'alone. `window.__demo.tick(dt)` renders a frame when the tab is hidden.'),
+     'alone. The page keeps a `__demo` handle whose `tick(dt)` renders one frame, for when the tab is hidden.'),
     ('plants.js', 'threejs-procedural-trees/references/plants-module.md', 'js',
      '# Plant module',
      'The complete plant module (Three.js r160, ES module). Save the code block below as `plants.js`, '
      'unchanged, and import `createPlantKit` from it. Copy the block out with a tool rather than '
      'retyping it: it is long, and the species tables are easy to damage.\n\n'
+     'The block declares `createPlantKit` as a plain function. When you save it as a module file, put '
+     'the module keyword that makes a function importable in front of `function createPlantKit`.\n\n'
      'It imports `three` as a bare module name, so the page that uses it needs an import map or a '
      'bundler that resolves `three`.'),
 ]
@@ -44,6 +47,7 @@ def main():
     for src, dst, lang, title, intro in JOBS:
         code = io.open(os.path.join(ROOT, 'examples', src), encoding='utf-8').read().rstrip('\n')
         code = IMPORTMAP.sub(PLACEHOLDER, code)
+        code = code.replace('export function createPlantKit', 'function createPlantKit')
         assert '```' not in code, src + ' contains a code fence'
         body = f'{title}\n\n{intro}\n\n```{lang}\n{code}\n```\n'
         path = os.path.join(SKILLS, *dst.split('/'))

@@ -2,9 +2,9 @@
 
 The complete starter page as one HTML file. Save the code block below as `sea-starter.html`, unchanged, then grow it. Copy the block out with a tool rather than retyping it: it is long, and one dropped line breaks the shader.
 
-The page imports `three` and `three/addons/` as bare module names. Before it runs, put an import map where the comment in `<head>` marks the place (or let the project's bundler resolve them). Open the page through a local web server, not from the file system.
+The page imports `three` and `three/addons/` as bare module names. Before it runs, put an import map where the comment in `<head>` marks the place (or let the project's bundler resolve them). Open it from a locally served folder, not straight from the file system.
 
-Keys 1, 2 and 3 switch between the full image, the underwater layer alone and the surface layer alone. `window.__demo.tick(dt)` renders a frame when the tab is hidden.
+Keys 1, 2 and 3 switch between the full image, the underwater layer alone and the surface layer alone. The page keeps a `__demo` handle whose `tick(dt)` renders one frame, for when the tab is hidden.
 
 ```html
 <!DOCTYPE html>
@@ -36,23 +36,23 @@ const WAVE_DEFS = [[9, 0.05, 1.3], [5.3, 0.03, 0.9], [3.1, 0.018, 1.9], [1.9, 0.
   [1.1, 0.008, 2.5], [0.7, 0.005, -0.2], [0.45, 0.0035, 3.6], [0.3, 0.0025, 1.1]];
 const WAVES = WAVE_DEFS.map(([lambda, amp, th], i) => {
   const k = 2 * Math.PI / lambda;
-  return { dx: Math.cos(th), dz: Math.sin(th), k, amp, om: Math.sqrt(9.81 * k), ph: i * 1.7 };
+  return { dirX: Math.cos(th), dirZ: Math.sin(th), k, amp, omega: Math.sqrt(9.81 * k), phase: i * 1.7 };
 });
 const NW = WAVES.length;
 function waveAt(x, z, t, kMax = Infinity) {           // same sum as waveField() below
   let h = 0, sx = 0, sz = 0;
   for (const w of WAVES) {
     if (w.k > kMax) continue;                          // big objects ignore ripples shorter than themselves
-    const ph = (w.dx * x + w.dz * z) * w.k - w.om * t + w.ph;
-    h += w.amp * Math.sin(ph);
-    const c = w.amp * w.k * Math.cos(ph);
-    sx += c * w.dx; sz += c * w.dz;
+    const arg = (w.dirX * x + w.dirZ * z) * w.k - w.omega * t + w.phase;
+    h += w.amp * Math.sin(arg);
+    const c = w.amp * w.k * Math.cos(arg);
+    sx += c * w.dirX; sz += c * w.dirZ;
   }
-  return { h, sx, sz };
+  return { h, slopeX: sx, slopeZ: sz };
 }
 
 /* ---- the underwater world is analytic: this box exists as a mesh above water AND as numbers below ---- */
-const PIER = { cx: 4, cz: -2, hx: 1.2, hz: 3 };
+const PIER = { midX: 4, midZ: -2, halfX: 1.2, halfZ: 3 };
 
 const GL_NOISE = `
 float hash12(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453123); }
@@ -62,7 +62,7 @@ float vnoise(vec2 p){
 }`;
 
 const WATER_FRAG = `
-#define NW ${NW}
+#define NW ` + NW + `
 #include <packing>
 varying vec3 vWorld;
 uniform float uTime, uMode, uHasShadow;
@@ -73,7 +73,7 @@ uniform vec3 uSunDir, uSunRefr, uSunColor, uAmbient, uHorizon, uZenith;
 uniform sampler2D uReflTex, uShadowMap;
 uniform mat4 uReflMatrix, uShadowMatrix;
 uniform vec2 uShadowTexel;
-${GL_NOISE}
+` + GL_NOISE + `
 
 // Height + slope. 'px' is the world-space footprint of one pixel: waves too small to resolve
 // are faded out (no aliasing) and their slope variance is returned so it can become roughness.
@@ -123,7 +123,8 @@ float tracePier(vec3 P, vec3 rd, out vec3 n){
   n = vec3(0.0, 1.0, 0.0);
   vec2 d = vec2(abs(rd.x) < 1e-5 ? 1e-5 : rd.x, abs(rd.z) < 1e-5 ? 1e-5 : rd.z);
   vec2 ro = P.xz - uPier.xy;
-  vec2 t1 = (-uPier.zw - ro)/d, t2 = (uPier.zw - ro)/d;
+  vec2 half2 = vec2(uPier.z, uPier.w);
+  vec2 t1 = (-half2 - ro)/d, t2 = (half2 - ro)/d;
   vec2 tmn = min(t1, t2), tmx = max(t1, t2);
   float tN = max(tmn.x, tmn.y), tF = min(tmx.x, tmx.y);
   if(tF < 0.0 || tN > tF || tN < 0.0) return 1e9;
@@ -133,7 +134,7 @@ float tracePier(vec3 P, vec3 rd, out vec3 n){
 // The scene's real directional shadow map, read by hand (three r160 packs depth into RGBA).
 float shadowAt(vec3 wp){
   if(uHasShadow < 0.5) return 1.0;
-  vec4 sc = uShadowMatrix*vec4(wp, 1.0); sc.xyz /= sc.w;
+  vec4 sc = uShadowMatrix*vec4(wp, 1.0); sc /= sc.w;
   if(sc.x < 0.0 || sc.x > 1.0 || sc.y < 0.0 || sc.y > 1.0 || sc.z > 1.0) return 1.0;
   float s = 0.0;
   for(int i = 0; i < 4; i++){
@@ -168,7 +169,7 @@ void main(){
   vec3 hit = P + rd*t;
   float depth = max(-hit.y, 0.0);
   vec2 xs = hit.xz + uSunRefr.xz*(depth/uSunRefr.y);     // where this light entered the water
-  float sh = shadowAt(vec3(xs.x, 0.0, xs.y) - uSunDir*0.08);
+  float shade = shadowAt(vec3(xs.x, 0.0, xs.y) - uSunDir*0.08);
   vec2 H = waveHess(xs, px);
   vec3 a = min(depth, 5.0)*vec3(0.235, 0.25, 0.265);     // per-channel focal distance: slight colour fringe
   vec3 caus = min(1.18/(abs(1.0 - a*H.x + a*a*H.y) + 0.18), vec3(4.5));
@@ -176,7 +177,7 @@ void main(){
   if(wall){ albedo = vec3(0.62, 0.58, 0.50)*(0.8 + 0.3*vnoise(vec2(hit.x + hit.z, hit.y)*3.0)); fn = pn; caus = mix(vec3(1.0), caus, 0.6); }
   else { albedo = floorColor(hit.xz); fn = vec3(0.0, 1.0, 0.0); }
   vec3 absorb = vec3(0.36, 0.062, 0.034);                // per metre: red dies first, so depth reads as blue
-  vec3 light = uSunColor*max(dot(fn, uSunRefr), 0.0)*sh*caus*exp(-absorb*depth/uSunRefr.y) + uAmbient*exp(-absorb*depth);
+  vec3 light = uSunColor*max(dot(fn, uSunRefr), 0.0)*shade*caus*exp(-absorb*depth/uSunRefr.y) + uAmbient*exp(-absorb*depth);
   vec3 scat = vec3(0.008, 0.085, 0.20)*(uSunColor*0.6 + uAmbient);
   vec3 under = albedo*light*exp(-absorb*t) + scat*(1.0 - exp(-0.075*t));
 
@@ -224,9 +225,9 @@ const eta = 1 / 1.333, kk = eta * sunDir.y - Math.sqrt(1 - eta * eta * (1 - sunD
 const sunI = 3.3, hemiI = 1.2;
 const U = {
   uTime: { value: 0 }, uMode: { value: 0 }, uHasShadow: { value: 0 },
-  uWave: { value: WAVES.map(w => new THREE.Vector4(w.dx, w.dz, w.k, w.amp)) },
-  uWaveP: { value: WAVES.map(w => new THREE.Vector2(w.om, w.ph)) },
-  uPier: { value: new THREE.Vector4(PIER.cx, PIER.cz, PIER.hx, PIER.hz) },
+  uWave: { value: WAVES.map(w => new THREE.Vector4(w.dirX, w.dirZ, w.k, w.amp)) },
+  uWaveP: { value: WAVES.map(w => new THREE.Vector2(w.omega, w.phase)) },
+  uPier: { value: new THREE.Vector4(PIER.midX, PIER.midZ, PIER.halfX, PIER.halfZ) },
   uSunDir: { value: sunDir },
   uSunRefr: { value: new THREE.Vector3(eta * sunDir.x, eta * sunDir.y - kk, eta * sunDir.z).normalize() },
   uSunColor: { value: new THREE.Vector3(1, 0.95, 0.86).multiplyScalar(sunI / Math.PI) },   // radiance of a white lit surface
@@ -242,14 +243,14 @@ const sun = new THREE.DirectionalLight(new THREE.Color(1, 0.95, 0.86), sunI);
 sun.position.copy(sunDir).multiplyScalar(60);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 10, far: 120 });
+sun.shadow.camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 10, 120);
 scene.add(sun);
 
 // sky dome drawn at the far plane; the same two colours feed the water's far-field reflection
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, uniforms: U,
-  vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 mv = viewMatrix*vec4(position, 0.0);
-    gl_Position = projectionMatrix*vec4(mv.xyz, 1.0); gl_Position.z = gl_Position.w; }`,
+  vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 eye = viewMatrix*vec4(position, 0.0);
+    gl_Position = projectionMatrix*vec4(vec3(eye), 1.0); gl_Position.z = gl_Position.w; }`,
   fragmentShader: `varying vec3 vDir; uniform vec3 uSunDir, uSunColor, uHorizon, uZenith;
     void main(){ vec3 d = normalize(vDir); float mu = max(dot(d, uSunDir), 0.0);
       vec3 c = mix(uHorizon, uZenith, pow(max(d.y, 0.0), 0.5)) + uSunColor*(0.25*pow(mu, 60.0) + 25.0*smoothstep(0.99994, 0.99997, mu));
@@ -263,8 +264,8 @@ scene.add(sky);
 
 // the pier mesh: starts below the waterline; the shader draws its underwater part
 const stone = new THREE.MeshStandardMaterial({ color: 0xcfc0a0, roughness: 0.95 });
-const pier = new THREE.Mesh(new THREE.BoxGeometry(PIER.hx * 2, 1.8, PIER.hz * 2), stone);
-pier.position.set(PIER.cx, 0.4, PIER.cz);
+const pier = new THREE.Mesh(new THREE.BoxGeometry(PIER.halfX * 2, 1.8, PIER.halfZ * 2), stone);
+pier.position.set(PIER.midX, 0.4, PIER.midZ);
 pier.castShadow = pier.receiveShadow = true;
 scene.add(pier);
 
@@ -278,7 +279,7 @@ const waterGeo = new THREE.PlaneGeometry(8000, 8000, 80, 80);
 waterGeo.rotateX(-Math.PI / 2);
 const water = new THREE.Mesh(waterGeo, new THREE.ShaderMaterial({
   uniforms: U, fragmentShader: WATER_FRAG,
-  vertexShader: `varying vec3 vWorld; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  vertexShader: `varying vec3 vWorld; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vWorld = vec3(w); gl_Position = projectionMatrix*viewMatrix*w; }`,
 }));
 water.frustumCulled = false;
 scene.add(water);
@@ -304,13 +305,13 @@ function updateMirror() {
 }
 
 function resize() {
-  const w = window.innerWidth, h = window.innerHeight, pr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   reflRT.setSize(Math.floor(w * pr / 2), Math.floor(h * pr / 2));
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
-window.addEventListener('resize', resize); resize();
-window.addEventListener('keydown', e => { if ('123'.includes(e.key)) U.uMode.value = +e.key - 1; });
+addEventListener('resize', resize); resize();
+addEventListener('keydown', e => { if ('123'.includes(e.key)) U.uMode.value = +e.key - 1; });
 
 const UP = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3();
 let time = 0;
@@ -319,7 +320,7 @@ function tick(dt) {
   controls.update();
   const w = waveAt(-1.5, 3, time, 9);
   crate.position.set(-1.5, 0.1 + w.h, 3);
-  crate.quaternion.setFromUnitVectors(UP, n.set(-w.sx, 1, -w.sz).normalize());
+  crate.quaternion.setFromUnitVectors(UP, n.set(-w.slopeX, 1, -w.slopeZ).normalize());
 
   renderer.shadowMap.needsUpdate = true;
   updateMirror();
@@ -334,7 +335,7 @@ function tick(dt) {
 }
 const clock = new THREE.Clock();
 (function loop() { requestAnimationFrame(loop); tick(Math.min(clock.getDelta(), 0.05)); })();
-window.__demo = { tick, camera, controls, U };          // lets a test harness render frames while the tab is hidden
+globalThis.__demo = { tick, camera, controls, U };          // lets a test harness render frames while the tab is hidden
 </script>
 </body>
 </html>

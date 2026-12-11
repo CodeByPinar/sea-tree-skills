@@ -16,7 +16,7 @@ iyi bir açıklama ya da bir test senaryosu.
 | Yeni bitki türü | `examples/plants.js` içinde `SPRIG` ve `species`, galeride `LAYOUT`, `references/species.md` içinde bir paragraf |
 | Yeni su davranışı (nehir, köpük, yağmur) | `plugins/sea-tree/skills/threejs-realistic-sea/references/` altında ilgili belge, gerekiyorsa `examples/sea-starter.html` |
 | Yaşadığınız bir hata ve çözümü | İlgili skill'in tuzak tablosu: belirti, neden, çözüm |
-| Yeni test senaryosu | İlgili skill'in `evals/<senaryo-adı>/` klasörü |
+| Yeni test senaryosu | Deponun kökünde `evals/<skill-adı>/<senaryo-adı>/` |
 
 `SKILL.md` her kullanımda okunur, bu yüzden kısa kalmalıdır (500 satırın altında). Oraya yalnızca
 herkesin her seferinde bilmesi gereken şeyi yazın; ayrıntı `references/` altına gider.
@@ -83,7 +83,7 @@ explanation, or a test case.
 | A plant species | `SPRIG` and `species` in `examples/plants.js`, `LAYOUT` in the gallery, a paragraph in `references/species.md` |
 | A water behaviour (river, foam, rain) | the matching file under `plugins/sea-tree/skills/threejs-realistic-sea/references/`, and `examples/sea-starter.html` if needed |
 | A bug you hit and its fix | the skill's trap table: symptom, cause, fix |
-| A test case | `evals/<case-name>/` in the skill |
+| A test case | `evals/<skill-name>/<case-name>/` at the repository root |
 
 `SKILL.md` is read on every use, so it must stay short (under 500 lines). Put there only what
 every user needs every time; detail goes under `references/`.

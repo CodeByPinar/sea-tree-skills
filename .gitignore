@@ -2,3 +2,4 @@
 node_modules/
 *-workspace/
 evals/results/
+plugins/sea-tree/evals/

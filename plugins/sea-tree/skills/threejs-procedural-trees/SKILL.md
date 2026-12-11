@@ -24,8 +24,8 @@ alpha-tested cards, no model files.
 ## Start from the module
 
 `references/plants-module.md` holds a working ES module (Three.js r160) with the whole toolkit and
-fifteen species, as one code block. Save that block as `plants.js`, unchanged (copy it out with a
-tool rather than retyping it), import `createPlantKit` from the saved file, and use it directly:
+fifteen species, as one code block. Save that block as `plants.js` (copy it out with a tool rather
+than retyping it), make `createPlantKit` importable as that file explains, and use it directly:
 
 ```js
 const kit = createPlantKit({ scene, sunDir, sunColor });  // sunColor = light colour * intensity / PI
@@ -39,12 +39,12 @@ the project's bundler) that resolves `three` to Three.js release 0.160.
 
 To see every species at once, plant each one in a row on plain ground with a sun and shadows.
 
-If the project must be a single HTML file, paste the module's contents into the page's module
-script and drop the `export`. If only one or two species are needed, keep the toolkit and delete
+If the project must be a single HTML file, paste the block into the page's module script as it
+is. If only one or two species are needed, keep the toolkit and delete
 the other entries from `species` and `SPRIG`.
 
-When a species is missing, do not fall back to a green ball. Add it: `kit.tools` exposes the
-builders, and `references/species.md` explains how each existing species is specified and how to
+When a species is missing, do not fall back to a green ball. Add it: `kit.builders` exposes the
+building functions, and `references/species.md` explains how each existing species is specified and how to
 derive a new one.
 
 ## The parts
