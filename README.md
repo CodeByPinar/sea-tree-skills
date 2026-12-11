@@ -24,6 +24,7 @@ is not part of this repository; see [What the pictures show](#what-the-pictures-
 - [Limits](#limits)
 - [What the pictures show](#what-the-pictures-show)
 - [Contributing](#contributing)
+- [Privacy](#privacy)
 
 ## What this is
 
@@ -345,6 +346,10 @@ The pictures of the starter page, the fifteen species and the bark close-up are 
 Pull requests are welcome for new species (acacia, poplar, fig), new kinds of water (river, marsh),
 or a trap and its fix. What goes where, the quality bar and the routes for taking the skills to the
 wider Claude ecosystem are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Privacy
+
+The plugin is instructions only. It collects, stores and sends no data. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 

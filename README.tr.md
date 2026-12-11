@@ -24,6 +24,7 @@ depoda yok; ayrıntı için [Görüntüler neyi gösteriyor](#görüntüler-neyi
 - [Sınırlar](#sınırlar)
 - [Görüntüler neyi gösteriyor](#görüntüler-neyi-gösteriyor)
 - [Katkı](#katkı)
+- [Gizlilik](#gizlilik)
 
 ## Bu nedir
 
@@ -343,6 +344,10 @@ dosyalardır; depodaki hâlleriyle.
 Yeni bir tür (akasya, kavak, incir), yeni bir su tipi (nehir, bataklık) ya da bir tuzak ve çözümü
 eklemek isterseniz çekme isteği açın. Neyin nereye gireceği, kalite çıtası ve skill'leri daha geniş
 Claude ekosistemine taşımanın yolları [CONTRIBUTING.md](CONTRIBUTING.md) içinde.
+
+## Gizlilik
+
+Eklenti yalnızca yönergelerden oluşur; hiçbir veri toplamaz, saklamaz ve göndermez. Ayrıntı: [PRIVACY.md](PRIVACY.md).
 
 ## Lisans
 
