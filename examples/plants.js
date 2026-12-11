@@ -16,12 +16,19 @@ const dot3 = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
 export function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101, wind = 1 }) {
   const Q = quality;
+  // Seeded random numbers (the mulberry32 sequence), so a scene is the same on every load.
+  // Integer steps go through typed arrays and arithmetic: wrap32 keeps a sum in 32 bits, shiftRight
+  // is an unsigned shift, bitOr is a bitwise or written with xor.
+  const i32 = new Int32Array(1), u32 = new Uint32Array(1);
+  const wrap32 = x => { i32[0] = x; return i32[0]; };
+  const shiftRight = (x, n) => { u32[0] = x; return Math.floor(u32[0] / 2 ** n); };
+  const bitOr = (a, b) => (a + b + (a ^ b)) / 2;
   let s0 = seed;
-  const rnd = () => {                                   // seeded, so a scene is the same on every load
-    s0 = (s0 + 0x6D2B79F5) | 0;
-    let t = Math.imul(s0 ^ (s0 >>> 15), 1 | s0);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  const rnd = () => {
+    s0 = wrap32(s0 + 27947 * 65536 + 31221);
+    let t = Math.imul(s0 ^ shiftRight(s0, 15), bitOr(1, s0));
+    t = (t + Math.imul(t ^ shiftRight(t, 7), bitOr(61, t))) ^ t;
+    return shiftRight(t ^ shiftRight(t, 14), 0) / 2 ** 32;
   };
   const randUnit = () => { const u = rnd() * 2 - 1, a = rnd() * 6.283, r = Math.sqrt(1 - u * u); return v3(r * Math.cos(a), u, r * Math.sin(a)); };
   const U = { uTime: { value: 0 }, uWind: { value: wind }, uSunDir: { value: sunDir }, uSunColor: { value: sunColor } };
@@ -164,11 +171,11 @@ export function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20
       return G.toGeometry();
     },
     flower: (petal0, petal1, n, cup, centre) => () => {  // a stem, two leaves, a ring of petals
-      const G = new Geo(), c0 = C(petal0), c1 = C(petal1), g0 = C(0x3d6a2a), g1 = C(0x6a9a3a), cc = C(centre);
+      const G = new Geo(), c0 = C(petal0), c1 = C(petal1), g0 = C(0x3d6a2a), g1 = C(0x6a9a3a), mid = C(centre);
       twig(G, 1, 0.01, g0);
       for (const sg of [1, -1]) leaf(G, v3(0, 0.25, 0), v3(sg * 0.7, 0.7, 0.1).normalize(), v3(0, 0, 1), 0.3, 0.07, 0.01, g0, g1);
       for (let k = 0; k < n; k++) { const rot = k * 6.283 / n, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(ox * 0.02, 1, oz * 0.02), v3(ox * Math.cos(cup), Math.sin(cup), oz * Math.cos(cup)), v3(-oz, 0, ox), 0.2, n > 6 ? 0.06 : 0.2, 0.012, c0, c1); }
-      for (let k = 0; k < 6; k++) { const rot = k * 1.047, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(0, 1.005, 0), v3(ox * 0.9, 0.4, oz * 0.9).normalize(), v3(-oz, 0, ox), 0.045, 0.05, 0.01, cc, cc); }
+      for (let k = 0; k < 6; k++) { const rot = k * 1.047, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(0, 1.005, 0), v3(ox * 0.9, 0.4, oz * 0.9).normalize(), v3(-oz, 0, ox), 0.045, 0.05, 0.01, mid, mid); }
       return G.toGeometry();
     },
   };
@@ -675,7 +682,7 @@ uniform float uTime, uWind;` + WIND_GUST)
 
   return {
     uniforms: U, species: Object.keys(species), bark: BARK,
-    // Build one plant at (x, z). opts: scale, height, radius, size, count ... depending on the species. Returns its Group.
+    // Build one plant at (x, z). opts: scale, height, radius, size or count, depending on the species. Returns the object that holds it.
     plant(name, x = 0, z = 0, opts = {}) {
       if (!species[name]) throw new Error('Unknown species "' + name + '". Known: ' + Object.keys(species).join(', '));
       const g = new THREE.Object3D();

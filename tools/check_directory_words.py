@@ -6,7 +6,8 @@ The directory matches words. In practice it has refused this plugin for:
   kit.tools): they read as web addresses;
 - identifiers that are also command names (sh, mv), the module keyword that starts
   with "exp", an option named "shell", and escape sequences;
-- template interpolation and the browser global prefix.
+- template interpolation and the browser global prefix;
+- inside code, the single pipe operator, and long hex constants.
 
 Run from the repository root after any change under plugins/ or examples/:
 
@@ -30,6 +31,11 @@ OTHER = {
     'option named shell': re.compile(r'\bshell\s*[:=]'),
     'web address': re.compile(r'https?:|www\.'),
     'call written like a link': re.compile(r'\]\([^)#]*\s[^)]*\)'),
+    'long hex constant': re.compile(r'0x[0-9A-Fa-f]{8,}'),
+}
+# Inside code blocks only: an operator that reads as a shell pipe.
+IN_CODE = {
+    'single pipe operator': re.compile(r'(?<!\|)\|(?!\|)'),
 }
 
 def long_path(p):
@@ -45,8 +51,14 @@ def main():
             rel = os.path.relpath(path, long_path(PLUGIN)).replace(os.sep, '/')
             top_readme = rel == 'README.md'
             manifest = rel.endswith('plugin.json')
+            fenced = False
             for number, line in enumerate(io.open(path, encoding='utf-8').read().split('\n'), 1):
                 hits = []
+                if line.startswith('```'):
+                    fenced = not fenced
+                    continue
+                if fenced and not manifest:
+                    hits += [label for label, pattern in IN_CODE.items() if pattern.search(line)]
                 if not manifest:
                     for m in DOTTED.finditer(line):
                         if m.group(2).lower() in TLDS and m.group(2).lower() != 'md':
