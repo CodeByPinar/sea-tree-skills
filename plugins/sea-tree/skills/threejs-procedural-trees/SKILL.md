@@ -23,8 +23,9 @@ alpha-tested cards, no model files.
 
 ## Start from the module
 
-`assets/plants.js` is a working ES module (Three.js r160) with the whole toolkit and fifteen
-species. Use it directly:
+`references/plants-module.md` holds a working ES module (Three.js r160) with the whole toolkit and
+fifteen species, as one code block. Save that block as `plants.js`, unchanged (copy it out with a
+tool rather than retyping it), and use it directly:
 
 ```js
 import { createPlantKit } from './plants.js';
@@ -34,7 +35,12 @@ kit.plant('cypress', x, z, { height: 8 });
 kit.update(dt);                                            // every frame: advances the wind
 ```
 
-Open `assets/plant-gallery.html` (through a local web server) to see every species.
+`references/gallery-page.md` holds a page that shows every species side by side. Save it next to
+`plants.js` and open it through a local web server.
+
+The module and the page import `three` and `three/addons/` as bare module names, so the page that
+loads them needs an import map (or the project's bundler) that resolves both to Three.js release
+0.160.
 
 If the project must be a single HTML file, paste the module's contents into the page's module
 script and drop the `export`. If only one or two species are needed, keep the toolkit and delete
@@ -181,5 +187,5 @@ few times before capturing.
 - `references/species.md`: all fifteen species as parameter tables, and how to design a new one.
 - `references/branches-and-bark.md`: the grower, junctions, roots, and the bark shader.
 - `references/foliage-material.md`: the foliage shader patch and wind.
-- `assets/plants.js`: the module.
-- `assets/plant-gallery.html`: every species side by side.
+- `references/plants-module.md`: the module, as one code block to save as `plants.js`.
+- `references/gallery-page.md`: a page showing every species side by side, to save next to it.

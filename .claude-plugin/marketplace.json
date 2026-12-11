@@ -1,11 +1,13 @@
 {
   "name": "sea-tree-skills",
-  "owner": { "name": "sea-tree-skills contributors" },
+  "owner": {
+    "name": "CodeByPinar"
+  },
   "description": "Skills for building realistic sea water and procedural trees in Three.js.",
   "plugins": [
     {
       "name": "sea-tree",
-      "source": "./",
+      "source": "./plugins/sea-tree",
       "description": "Realistic flat-plane sea and procedural trees for Three.js scenes."
     }
   ]

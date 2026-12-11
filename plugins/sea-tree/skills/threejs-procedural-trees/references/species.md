@@ -5,7 +5,7 @@ Contents: [how a species is specified](#how-a-species-is-specified) ·
 [designing a new species](#designing-a-new-species) · [adding it to the module](#adding-it-to-the-module)
 
 Lengths are metres, angles radians. Colours are sRGB hex. The numbers below are the ones in
-`assets/plants.js`; change them there.
+the module (`plants-module.md`); change them there.
 
 ## How a species is specified
 

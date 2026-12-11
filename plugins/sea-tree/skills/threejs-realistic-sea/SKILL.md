@@ -17,9 +17,15 @@ shader are enough, because what the eye reads as "water" is two images blended b
 Fresnel reflectance blends them. Steep view: mostly layer 1. Grazing view: mostly layer 2. Get both
 layers and the blend right and a flat plane reads as deep, wet, moving water.
 
-Start from `assets/sea-starter.html`. It is a complete, working page (about 300 lines) with every
-piece below wired together. Copy it and grow it; do not start from an empty file, because the
-pieces depend on each other in ways that are easy to get subtly wrong.
+Start from the starter page. `references/starter-page.md` holds its complete source as one code
+block: a single working HTML file of about 330 lines with every piece below wired together. Save
+that block as an `.html` file, unchanged, and grow it; do not start from an empty file, because the
+pieces depend on each other in ways that are easy to get subtly wrong. Copy the block out with a
+tool rather than retyping it.
+
+The page imports `three` and `three/addons/` as bare module names, so it needs an import map (or
+the project's bundler) that resolves both to Three.js release 0.160. A comment in its `<head>` marks
+where the import map goes.
 
 ## When this approach fits, and when it does not
 
@@ -162,4 +168,4 @@ symptom in this technique is on that list with its cause.
 - `references/underwater-layer.md`: floor march, boxes, absorption, caustics, shadow lookup, fish.
 - `references/surface-layer.md`: mirror camera, roughness, Fresnel, sun glint, foam, far field.
 - `references/pitfalls.md`: symptoms, causes and fixes.
-- `assets/sea-starter.html`: the working starting point.
+- `references/starter-page.md`: the working starting point, as one code block to save as a file.

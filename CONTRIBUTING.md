@@ -13,8 +13,8 @@ iyi bir açıklama ya da bir test senaryosu.
 
 | Eklemek istediğiniz | Yeri |
 |---|---|
-| Yeni bitki türü | `skills/threejs-procedural-trees/assets/plants.js` içinde `SPRIG` ve `species`, galeride `LAYOUT`, `references/species.md` içinde bir paragraf |
-| Yeni su davranışı (nehir, köpük, yağmur) | `skills/threejs-realistic-sea/references/` altında ilgili belge, gerekiyorsa `assets/sea-starter.html` |
+| Yeni bitki türü | `examples/plants.js` içinde `SPRIG` ve `species`, galeride `LAYOUT`, `references/species.md` içinde bir paragraf |
+| Yeni su davranışı (nehir, köpük, yağmur) | `plugins/sea-tree/skills/threejs-realistic-sea/references/` altında ilgili belge, gerekiyorsa `examples/sea-starter.html` |
 | Yaşadığınız bir hata ve çözümü | İlgili skill'in tuzak tablosu: belirti, neden, çözüm |
 | Yeni test senaryosu | İlgili skill'in `evals/<senaryo-adı>/` klasörü |
 
@@ -41,6 +41,15 @@ Skill'ler Agent Skills belirtimine uyar:
 - `description` en çok 1024 karakterdir; ne yaptığını ve ne zaman kullanılacağını söyler.
 - Ön bilgide yalnızca `name`, `description`, `license`, `compatibility`, `metadata` ve
   `allowed-tools` alanları kullanılır.
+
+**Eklenti klasörü yalnız Markdown içerir.** Claude dizini, doğrulanmamış yayıncılardan kod dosyası
+kabul etmez. Bu yüzden `plugins/sea-tree/` altında yalnızca Markdown, YAML, JSON ve simge bulunur;
+çalışan kod `examples/` klasöründedir ve başvuru belgelerine kod bloğu olarak gömülür.
+`examples/` içinde bir şeyi değiştirdiyseniz gömülü kopyaları yenileyin:
+
+```
+python tools/embed_examples.py
+```
 
 Göndermeden önce:
 
@@ -71,8 +80,8 @@ explanation, or a test case.
 
 | You want to add | Where |
 |---|---|
-| A plant species | `SPRIG` and `species` in `skills/threejs-procedural-trees/assets/plants.js`, `LAYOUT` in the gallery, a paragraph in `references/species.md` |
-| A water behaviour (river, foam, rain) | the matching file under `skills/threejs-realistic-sea/references/`, and `assets/sea-starter.html` if needed |
+| A plant species | `SPRIG` and `species` in `examples/plants.js`, `LAYOUT` in the gallery, a paragraph in `references/species.md` |
+| A water behaviour (river, foam, rain) | the matching file under `plugins/sea-tree/skills/threejs-realistic-sea/references/`, and `examples/sea-starter.html` if needed |
 | A bug you hit and its fix | the skill's trap table: symptom, cause, fix |
 | A test case | `evals/<case-name>/` in the skill |
 
@@ -99,6 +108,15 @@ The skills follow the Agent Skills specification:
 - `description` is at most 1024 characters and says what the skill does and when to use it.
 - Frontmatter uses only `name`, `description`, `license`, `compatibility`, `metadata` and
   `allowed-tools`.
+
+**The plugin folder holds Markdown only.** The Claude directory does not accept code files from
+publishers that are not verified. So `plugins/sea-tree/` contains only Markdown, YAML, JSON and the
+icon; the working code lives in `examples/` and is embedded into the reference files as code
+blocks. If you change anything in `examples/`, regenerate the embedded copies:
+
+```
+python tools/embed_examples.py
+```
 
 Before you submit:
 

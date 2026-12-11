@@ -34,15 +34,16 @@ its build order.
 
 | Skill | What Claude learns to build |
 |---|---|
-| [`threejs-realistic-sea`](skills/threejs-realistic-sea/SKILL.md) | Sea, lake, pool or lagoon on one flat plane: a clear bottom you can see, refraction shimmer, caustics, depth colour, live reflections, a sun road, floating objects that ride the waves. |
-| [`threejs-procedural-trees`](skills/threejs-procedural-trees/SKILL.md) | Trees and plants with real branch structure, procedural bark, tens of thousands of individual leaves, volumetric shading, light through foliage and wind. Ships a module with fifteen species. |
+| [`threejs-realistic-sea`](plugins/sea-tree/skills/threejs-realistic-sea/SKILL.md) | Sea, lake, pool or lagoon on one flat plane: a clear bottom you can see, refraction shimmer, caustics, depth colour, live reflections, a sun road, floating objects that ride the waves. |
+| [`threejs-procedural-trees`](plugins/sea-tree/skills/threejs-procedural-trees/SKILL.md) | Trees and plants with real branch structure, procedural bark, tens of thousands of individual leaves, volumetric shading, light through foliage and wind. Ships a module with fifteen species. |
 
 Each skill contains:
 
 - `SKILL.md`: the core of the method, the order to build it in, and how to check the result.
 - `references/`: the details and a table of known traps (symptom, cause, fix). Claude reads these
   only when it needs them.
-- `assets/`: working code to start from.
+- Working code to start from, embedded in `references/` as code blocks. The same files are kept in
+  runnable form in [`examples/`](examples/).
 - `evals/`: test cases that measure whether the skill helps.
 
 ## Skill 1: realistic sea on a flat plane
@@ -85,10 +86,12 @@ by viewing angle, and both can be drawn on a single flat plane by one fragment s
 
 ### What ships with it
 
-[`sea-starter.html`](skills/threejs-realistic-sea/assets/sea-starter.html) is one page of about
+[`sea-starter.html`](examples/sea-starter.html) is one page of about
 330 lines with every piece wired together: wave table, analytic floor, absorption, caustics, the
-shadow lookup, the mirror pass, roughness, the sun glint and one floating crate. Claude is told to
-copy it and grow it instead of starting from an empty file.
+shadow lookup, the mirror pass, roughness, the sun glint and one floating crate. Inside the skill it
+is embedded as a code block in
+[`starter-page.md`](plugins/sea-tree/skills/threejs-realistic-sea/references/starter-page.md), and
+Claude is told to save it as a file and grow it instead of starting from an empty file.
 
 <table>
 <tr>
@@ -98,10 +101,10 @@ copy it and grow it instead of starting from an empty file.
 </tr>
 </table>
 
-Reference files: [waves](skills/threejs-realistic-sea/references/waves.md),
-[underwater layer](skills/threejs-realistic-sea/references/underwater-layer.md),
-[surface layer](skills/threejs-realistic-sea/references/surface-layer.md),
-[pitfalls](skills/threejs-realistic-sea/references/pitfalls.md).
+Reference files: [waves](plugins/sea-tree/skills/threejs-realistic-sea/references/waves.md),
+[underwater layer](plugins/sea-tree/skills/threejs-realistic-sea/references/underwater-layer.md),
+[surface layer](plugins/sea-tree/skills/threejs-realistic-sea/references/surface-layer.md),
+[pitfalls](plugins/sea-tree/skills/threejs-realistic-sea/references/pitfalls.md).
 
 ## Skill 2: procedural trees and plants
 
@@ -159,8 +162,10 @@ meet the ground.</sub>
 
 ### The module
 
-[`plants.js`](skills/threejs-procedural-trees/assets/plants.js) is an ES module (Three.js r160) of
-about 680 lines. You can use it without Claude:
+[`plants.js`](examples/plants.js) is an ES module (Three.js r160) of
+about 680 lines. Inside the skill it is embedded as a code block in
+[`plants-module.md`](plugins/sea-tree/skills/threejs-procedural-trees/references/plants-module.md).
+You can use it without Claude:
 
 ```js
 import { createPlantKit } from './plants.js';
@@ -186,16 +191,22 @@ function frame(dt) {
 
 `kit.plant(name, x, z, opts)` accepts `y` and `yaw` for every species, and size options such as
 `scale`, `height`, `radius` or `count` depending on the species.
-[`species.md`](skills/threejs-procedural-trees/references/species.md) describes each species. `kit.species` is
+[`species.md`](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md) describes each species. `kit.species` is
 the list of names, and `kit.tools` exposes the builders for adding a species that is not there.
 
-Reference files: [species](skills/threejs-procedural-trees/references/species.md),
-[branches and bark](skills/threejs-procedural-trees/references/branches-and-bark.md),
-[foliage material](skills/threejs-procedural-trees/references/foliage-material.md).
+Reference files: [species](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md),
+[branches and bark](plugins/sea-tree/skills/threejs-procedural-trees/references/branches-and-bark.md),
+[foliage material](plugins/sea-tree/skills/threejs-procedural-trees/references/foliage-material.md).
 
 ## Install
 
 **Claude Code, as a plugin (recommended).** Type these inside Claude Code:
+
+```
+/plugin install sea-tree --marketplace CodeByPinar/sea-tree-skills
+```
+
+That one line needs Claude Code 2.1.275 or later. On older versions use two steps:
 
 ```
 /plugin marketplace add CodeByPinar/sea-tree-skills
@@ -204,8 +215,9 @@ Reference files: [species](skills/threejs-procedural-trees/references/species.md
 
 **Claude Code, by hand.** Copy the skill folder you want:
 
-- For all your projects: `~/.claude/skills/threejs-realistic-sea/`
-- For one project: `<project>/.claude/skills/threejs-realistic-sea/`
+- From: `plugins/sea-tree/skills/threejs-realistic-sea/` in this repository
+- For all your projects, to: `~/.claude/skills/threejs-realistic-sea/`
+- For one project, to: `<project>/.claude/skills/threejs-realistic-sea/`
 
 **claude.ai and the desktop app, as skill files.** Download the file for the skill you want and
 upload it where you manage your skills in Claude. Uploading custom skills depends on your plan and,
@@ -214,8 +226,8 @@ in an organization, on what your admin allows.
 - [`threejs-realistic-sea.skill`](https://github.com/CodeByPinar/sea-tree-skills/releases/latest/download/threejs-realistic-sea.skill)
 - [`threejs-procedural-trees.skill`](https://github.com/CodeByPinar/sea-tree-skills/releases/latest/download/threejs-procedural-trees.skill)
 
-Each file is a zip of the skill folder (instructions, references and working code, without the
-test cases). All releases are on the [releases page](https://github.com/CodeByPinar/sea-tree-skills/releases).
+Each file is a zip of the skill folder (instructions and references, with the working code embedded
+in the references; no test cases). All releases are on the [releases page](https://github.com/CodeByPinar/sea-tree-skills/releases).
 
 **claude.ai and the desktop app, as a marketplace.** Go to Customize > Plugins > Add > Add
 marketplace and enter `CodeByPinar/sea-tree-skills`.
@@ -234,7 +246,7 @@ like these trigger them:
 
 ## Run the demos
 
-The pages in `assets/` load Three.js from a CDN, so they need a local web server and an internet
+The pages in `examples/` load Three.js from a CDN, so they need a local web server and an internet
 connection:
 
 ```
@@ -243,8 +255,8 @@ python -m http.server 8000
 
 Then open:
 
-- `http://localhost:8000/skills/threejs-realistic-sea/assets/sea-starter.html`
-- `http://localhost:8000/skills/threejs-procedural-trees/assets/plant-gallery.html`
+- `http://localhost:8000/examples/sea-starter.html`
+- `http://localhost:8000/examples/plant-gallery.html`
 
 In the sea starter, keys <kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd> switch between the full image,
 the underwater layer alone and the surface layer alone. In the plant gallery, the buttons at the
@@ -267,18 +279,20 @@ tree skill tells Claude to budget for that.
 
 ```
 sea-tree-skills/
-├── .claude-plugin/              plugin and marketplace manifests
-├── skills/
-│   ├── threejs-realistic-sea/
-│   │   ├── SKILL.md
-│   │   ├── references/          waves, underwater layer, surface layer, pitfalls
-│   │   ├── assets/              sea-starter.html
-│   │   └── evals/               2 test cases
-│   └── threejs-procedural-trees/
-│       ├── SKILL.md
-│       ├── references/          species, branches and bark, foliage material
-│       ├── assets/              plants.js, plant-gallery.html
-│       └── evals/               3 test cases
+├── .claude-plugin/              marketplace manifest
+├── plugins/sea-tree/            the plugin: Markdown and an icon only
+│   ├── .claude-plugin/          plugin.json, icon.png
+│   └── skills/
+│       ├── threejs-realistic-sea/
+│       │   ├── SKILL.md
+│       │   ├── references/      waves, underwater layer, surface layer, pitfalls, starter page
+│       │   └── evals/           2 test cases
+│       └── threejs-procedural-trees/
+│           ├── SKILL.md
+│           ├── references/      species, branches and bark, foliage material, module, gallery page
+│           └── evals/           3 test cases
+├── examples/                    runnable code: sea-starter.html, plants.js, plant-gallery.html
+├── tools/                       embed_examples.py, which copies examples/ into the references
 ├── docs/images/                 the pictures in this README
 ├── CONTRIBUTING.md
 └── LICENSE
@@ -287,7 +301,7 @@ sea-tree-skills/
 ## Test cases
 
 Each skill has test cases under `evals/`: a prompt, a description of a good result and one grader
-file per check. With Claude Code 2.1.269 or later, from a skill folder:
+file per check. With Claude Code 2.1.269 or later, from a skill folder under `plugins/sea-tree/skills/`:
 
 ```
 claude plugin eval . --allow-tools Write,Edit,Bash
@@ -324,7 +338,7 @@ skills do not cover.
 </table>
 
 The pictures of the starter page, the fifteen species and the bark close-up are the files in
-`assets/`, exactly as they ship.
+`examples/`, exactly as they ship.
 
 ## Contributing
 

@@ -1,7 +1,0 @@
-{
-  "name": "sea-tree",
-  "version": "1.0.0",
-  "description": "Two Three.js skills: realistic sea on a flat plane, and procedural trees with real leaves.",
-  "license": "MIT",
-  "keywords": ["threejs", "webgl", "water", "ocean", "trees", "procedural", "shaders"]
-}

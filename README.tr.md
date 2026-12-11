@@ -33,15 +33,16 @@ Claude uygun skill'i açar, içindeki çalışan örnekten başlar ve kurulum s�
 
 | Skill | Claude ne kurmayı öğrenir |
 |---|---|
-| [`threejs-realistic-sea`](skills/threejs-realistic-sea/SKILL.md) | Tek bir düz panelde deniz, göl, havuz ya da lagün: dibi görünen berrak su, kırılma titremesi, kostik ışık oyunu, derinlikle koyulaşan renk, gerçek zamanlı yansıma, güneş yolu, dalgayla sallanan yüzen nesneler. |
-| [`threejs-procedural-trees`](skills/threejs-procedural-trees/SKILL.md) | Gerçek dal yapılı, işlemsel kabuklu, on binlerce tek tek yapraklı ağaç ve bitkiler; hacimli gölgelenme, yaprakların içinden geçen ışık ve rüzgâr. On beş türlük hazır bir modülle gelir. |
+| [`threejs-realistic-sea`](plugins/sea-tree/skills/threejs-realistic-sea/SKILL.md) | Tek bir düz panelde deniz, göl, havuz ya da lagün: dibi görünen berrak su, kırılma titremesi, kostik ışık oyunu, derinlikle koyulaşan renk, gerçek zamanlı yansıma, güneş yolu, dalgayla sallanan yüzen nesneler. |
+| [`threejs-procedural-trees`](plugins/sea-tree/skills/threejs-procedural-trees/SKILL.md) | Gerçek dal yapılı, işlemsel kabuklu, on binlerce tek tek yapraklı ağaç ve bitkiler; hacimli gölgelenme, yaprakların içinden geçen ışık ve rüzgâr. On beş türlük hazır bir modülle gelir. |
 
 Her skill şunları içerir:
 
 - `SKILL.md`: yöntemin özü, kurulum sırası ve sonucun nasıl denetleneceği.
 - `references/`: ayrıntılar ve bilinen tuzakların tablosu (belirti, neden, çözüm). Claude bunları
   yalnızca gerektiğinde okur.
-- `assets/`: üzerine kurulacak çalışan kod.
+- Üzerine kurulacak çalışan kod; `references/` içine kod bloğu olarak gömülüdür. Aynı dosyalar
+  çalıştırılabilir hâlde [`examples/`](examples/) klasöründe durur.
 - `evals/`: skill'in işe yarayıp yaramadığını ölçen test senaryoları.
 
 ## Skill 1: düz panelde gerçekçi deniz
@@ -85,10 +86,12 @@ iki görüntüdür ve ikisi de tek bir düz panelde, tek bir fragment shader ile
 
 ### Birlikte gelenler
 
-[`sea-starter.html`](skills/threejs-realistic-sea/assets/sea-starter.html), bütün parçaların
+[`sea-starter.html`](examples/sea-starter.html), bütün parçaların
 birbirine bağlandığı yaklaşık 330 satırlık tek bir sayfadır: dalga tablosu, analitik dip, soğurma,
-kostikler, gölge okuma, ayna geçişi, pürüzlülük, güneş pırıltısı ve yüzen bir sandık. Claude'a boş
-dosyadan başlamak yerine bunu kopyalayıp büyütmesi söylenir.
+kostikler, gölge okuma, ayna geçişi, pürüzlülük, güneş pırıltısı ve yüzen bir sandık. Skill'in içinde
+[`starter-page.md`](plugins/sea-tree/skills/threejs-realistic-sea/references/starter-page.md)
+belgesine kod bloğu olarak gömülüdür; Claude'a boş dosyadan başlamak yerine bunu dosya olarak
+kaydedip büyütmesi söylenir.
 
 <table>
 <tr>
@@ -98,10 +101,10 @@ dosyadan başlamak yerine bunu kopyalayıp büyütmesi söylenir.
 </tr>
 </table>
 
-Başvuru belgeleri (İngilizce): [dalgalar](skills/threejs-realistic-sea/references/waves.md),
-[su altı katmanı](skills/threejs-realistic-sea/references/underwater-layer.md),
-[yüzey katmanı](skills/threejs-realistic-sea/references/surface-layer.md),
-[tuzaklar](skills/threejs-realistic-sea/references/pitfalls.md).
+Başvuru belgeleri (İngilizce): [dalgalar](plugins/sea-tree/skills/threejs-realistic-sea/references/waves.md),
+[su altı katmanı](plugins/sea-tree/skills/threejs-realistic-sea/references/underwater-layer.md),
+[yüzey katmanı](plugins/sea-tree/skills/threejs-realistic-sea/references/surface-layer.md),
+[tuzaklar](plugins/sea-tree/skills/threejs-realistic-sea/references/pitfalls.md).
 
 ## Skill 2: koddan ağaç ve bitki
 
@@ -158,8 +161,10 @@ Her görüntünün altındaki ad, `kit.plant()` çağrısına verdiğiniz addır
 
 ### Modül
 
-[`plants.js`](skills/threejs-procedural-trees/assets/plants.js), yaklaşık 680 satırlık bir ES
-modülüdür (Three.js r160). Claude olmadan da kullanabilirsiniz:
+[`plants.js`](examples/plants.js), yaklaşık 680 satırlık bir ES
+modülüdür (Three.js r160). Skill'in içinde
+[`plants-module.md`](plugins/sea-tree/skills/threejs-procedural-trees/references/plants-module.md)
+belgesine kod bloğu olarak gömülüdür. Claude olmadan da kullanabilirsiniz:
 
 ```js
 import { createPlantKit } from './plants.js';
@@ -185,16 +190,22 @@ function frame(dt) {
 
 `kit.plant(ad, x, z, secenekler)` her türde `y` ve `yaw` kabul eder; türe göre `scale`, `height`,
 `radius` ya da `count` gibi boyut seçenekleri de vardır.
-[`species.md`](skills/threejs-procedural-trees/references/species.md) her türü anlatır. `kit.species`
+[`species.md`](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md) her türü anlatır. `kit.species`
 ad listesidir; `kit.tools` ise listede olmayan bir türü eklemek için kurucuları açar.
 
-Başvuru belgeleri (İngilizce): [türler](skills/threejs-procedural-trees/references/species.md),
-[dallar ve kabuk](skills/threejs-procedural-trees/references/branches-and-bark.md),
-[yaprak malzemesi](skills/threejs-procedural-trees/references/foliage-material.md).
+Başvuru belgeleri (İngilizce): [türler](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md),
+[dallar ve kabuk](plugins/sea-tree/skills/threejs-procedural-trees/references/branches-and-bark.md),
+[yaprak malzemesi](plugins/sea-tree/skills/threejs-procedural-trees/references/foliage-material.md).
 
 ## Kurulum
 
 **Claude Code, eklenti olarak (önerilen).** Şunları Claude Code'un içinde yazın:
+
+```
+/plugin install sea-tree --marketplace CodeByPinar/sea-tree-skills
+```
+
+Bu tek satır Claude Code 2.1.275 ya da sonrasını ister. Daha eski sürümlerde iki adım kullanın:
 
 ```
 /plugin marketplace add CodeByPinar/sea-tree-skills
@@ -203,8 +214,9 @@ Başvuru belgeleri (İngilizce): [türler](skills/threejs-procedural-trees/refer
 
 **Claude Code, elle.** İstediğiniz skill klasörünü kopyalayın:
 
-- Tüm projeleriniz için: `~/.claude/skills/threejs-realistic-sea/`
-- Tek proje için: `<proje>/.claude/skills/threejs-realistic-sea/`
+- Kaynak: bu depodaki `plugins/sea-tree/skills/threejs-realistic-sea/`
+- Tüm projeleriniz için hedef: `~/.claude/skills/threejs-realistic-sea/`
+- Tek proje için hedef: `<proje>/.claude/skills/threejs-realistic-sea/`
 
 **claude.ai ve masaüstü uygulaması, skill dosyası olarak.** İstediğiniz skill'in dosyasını indirin
 ve Claude'da skill'lerinizi yönettiğiniz yerden yükleyin. Özel skill yükleyebilmek planınıza ve bir
@@ -213,8 +225,8 @@ kuruluştaysanız yöneticinizin iznine bağlıdır.
 - [`threejs-realistic-sea.skill`](https://github.com/CodeByPinar/sea-tree-skills/releases/latest/download/threejs-realistic-sea.skill)
 - [`threejs-procedural-trees.skill`](https://github.com/CodeByPinar/sea-tree-skills/releases/latest/download/threejs-procedural-trees.skill)
 
-Her dosya, skill klasörünün zip hâlidir (yönerge, başvuru belgeleri ve çalışan kod; test
-senaryoları dahil değildir). Tüm sürümler [sürümler sayfasında](https://github.com/CodeByPinar/sea-tree-skills/releases).
+Her dosya, skill klasörünün zip hâlidir (yönerge ve başvuru belgeleri; çalışan kod belgelerin
+içine gömülüdür, test senaryoları dahil değildir). Tüm sürümler [sürümler sayfasında](https://github.com/CodeByPinar/sea-tree-skills/releases).
 
 **claude.ai ve masaüstü uygulaması, pazar yeri olarak.** Customize > Plugins > Add > Add marketplace
 yolunu izleyip `CodeByPinar/sea-tree-skills` yazın.
@@ -233,7 +245,7 @@ Skill metinleri İngilizce, ama isteği Türkçe yazabilirsiniz. Şu tür istekl
 
 ## Örnekleri çalıştırmak
 
-`assets/` içindeki sayfalar Three.js'i CDN'den yükler; bu yüzden yerel bir sunucu ve internet
+`examples/` içindeki sayfalar Three.js'i CDN'den yükler; bu yüzden yerel bir sunucu ve internet
 bağlantısı gerekir:
 
 ```
@@ -242,8 +254,8 @@ python -m http.server 8000
 
 Ardından tarayıcıda:
 
-- `http://localhost:8000/skills/threejs-realistic-sea/assets/sea-starter.html`
-- `http://localhost:8000/skills/threejs-procedural-trees/assets/plant-gallery.html`
+- `http://localhost:8000/examples/sea-starter.html`
+- `http://localhost:8000/examples/plant-gallery.html`
 
 Deniz örneğinde <kbd>1</kbd>, <kbd>2</kbd> ve <kbd>3</kbd> tuşları tam görüntü, yalnız su altı
 katmanı ve yalnız yüzey katmanı arasında geçiş yapar. Bitki galerisinde üstteki düğmeler kamerayı
@@ -266,18 +278,20 @@ Claude'a bütçeyi buna göre yapmasını söyler.
 
 ```
 sea-tree-skills/
-├── .claude-plugin/              eklenti ve pazar yeri tanımları
-├── skills/
-│   ├── threejs-realistic-sea/
-│   │   ├── SKILL.md
-│   │   ├── references/          dalgalar, su altı katmanı, yüzey katmanı, tuzaklar
-│   │   ├── assets/              sea-starter.html
-│   │   └── evals/               2 test senaryosu
-│   └── threejs-procedural-trees/
-│       ├── SKILL.md
-│       ├── references/          türler, dallar ve kabuk, yaprak malzemesi
-│       ├── assets/              plants.js, plant-gallery.html
-│       └── evals/               3 test senaryosu
+├── .claude-plugin/              pazar yeri tanımı
+├── plugins/sea-tree/            eklenti: yalnız Markdown ve bir simge
+│   ├── .claude-plugin/          plugin.json, icon.png
+│   └── skills/
+│       ├── threejs-realistic-sea/
+│       │   ├── SKILL.md
+│       │   ├── references/      dalgalar, su altı katmanı, yüzey katmanı, tuzaklar, başlangıç sayfası
+│       │   └── evals/           2 test senaryosu
+│       └── threejs-procedural-trees/
+│           ├── SKILL.md
+│           ├── references/      türler, dallar ve kabuk, yaprak malzemesi, modül, galeri sayfası
+│           └── evals/           3 test senaryosu
+├── examples/                    çalışan kod: sea-starter.html, plants.js, plant-gallery.html
+├── tools/                       embed_examples.py: examples/ içeriğini başvuru belgelerine kopyalar
 ├── docs/images/                 bu README'deki görüntüler
 ├── CONTRIBUTING.md
 └── LICENSE
@@ -286,7 +300,7 @@ sea-tree-skills/
 ## Test senaryoları
 
 Her skill'in `evals/` altında test senaryoları var: bir istek, iyi sonucun tarifi ve her denetim
-için bir değerlendirme dosyası. Claude Code 2.1.269 ya da sonrasıyla, bir skill klasöründen:
+için bir değerlendirme dosyası. Claude Code 2.1.269 ya da sonrasıyla, `plugins/sea-tree/skills/` altındaki bir skill klasöründen:
 
 ```
 claude plugin eval . --allow-tools Write,Edit,Bash
@@ -321,7 +335,7 @@ bulutlar sahneye özgü koddur; skill'ler bunları kapsamaz.
 </tr>
 </table>
 
-Başlangıç sayfasının, on beş türün ve kabuk yakın çekiminin görüntüleri ise `assets/` içindeki
+Başlangıç sayfasının, on beş türün ve kabuk yakın çekiminin görüntüleri ise `examples/` içindeki
 dosyalardır; depodaki hâlleriyle.
 
 ## Katkı
