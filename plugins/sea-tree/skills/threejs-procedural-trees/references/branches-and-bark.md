@@ -4,11 +4,11 @@
 
 A branch is a list of points. Start with a position and a direction, then for each step:
 
-```
-d.x += (rnd - 0.5) * wobble;  d.z += (rnd - 0.5) * wobble      // wander
-d.y += up - droop * (i / steps)                                 // climb, then sag toward the tip
-normalize(d);  pos += d * (len / steps)
-radius = r * (1 - (1 - taper) * i / steps)
+```js
+d.x += (rnd() - 0.5) * wobble;  d.z += (rnd() - 0.5) * wobble;   // wander
+d.y += up - droop * (i / steps);                                  // climb, then sag toward the tip
+d.normalize();  pos.addScaledVector(d, len / steps);
+radius = r * (1 - (1 - taper) * i / steps);
 ```
 
 `up` straightens a trunk; `droop` grows along the branch so the base leaves at the species' angle

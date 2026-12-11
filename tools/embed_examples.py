@@ -32,15 +32,8 @@ JOBS = [
      'The complete plant module (Three.js r160, ES module). Save the code block below as `plants.js`, '
      'unchanged, and import `createPlantKit` from it. Copy the block out with a tool rather than '
      'retyping it: it is long, and the species tables are easy to damage.\n\n'
-     'It imports `three` as a bare module name, so the page that loads it needs an import map or a '
+     'It imports `three` as a bare module name, so the page that uses it needs an import map or a '
      'bundler that resolves `three`.'),
-    ('plant-gallery.html', 'threejs-procedural-trees/references/gallery-page.md', 'html',
-     '# Gallery page',
-     'A page that shows every species side by side. Save the code block below as `plant-gallery.html` '
-     'next to `plants.js`. The buttons at the top fly the camera to a species, and '
-     '`window.__demo.tick(dt)` renders a frame when the tab is hidden.\n\n'
-     'The page imports `three` and `three/addons/` as bare module names. Before it runs, put an import '
-     'map where the comment in `<head>` marks the place. Open it through a local web server.'),
 ]
 
 def long_path(p):

@@ -10,7 +10,7 @@ no textures, no model files, no simulation.
 
 Install in Claude Code 2.1.275 or later:
 
-```
+```text
 /plugin install sea-tree --marketplace CodeByPinar/sea-tree-skills
 ```
 
@@ -18,7 +18,7 @@ After that there is nothing to call. Describe what you want ("add a clear lagoon
 cone trees with a real olive tree") and Claude loads the matching skill.
 
 This folder holds instructions only. The working code each skill starts from (a starter page for the
-sea, a plant module and a gallery page) is embedded in the skills' reference files as code blocks,
+sea and a plant module) is embedded in the skills' reference files as code blocks,
 and the same files are kept in runnable form in the `examples` folder of the repository.
 
 Written and tested against Three.js r160 on a desktop GPU. Screenshots, the module's options and

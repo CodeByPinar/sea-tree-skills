@@ -40,14 +40,14 @@ GLSL (sin, cos, exp), not hash noise, for the part that must match.
 
 ## Shade the hit
 
-```
-depth   = -hit.y
-xs      = hit.xz + sunRefr.xz * (depth / sunRefr.y)      // where this light entered the water
-shadow  = shadowAt(vec3(xs.x, 0, xs.y) - sunDir * 0.08)
-caustic = caustics(xs, depth)
-light   = sun * NdotL * shadow * caustic * exp(-absorb * depth / sunRefr.y)
-        + ambient * exp(-absorb * depth)
-under   = albedo * light * exp(-absorb * t) + scatter * (1 - exp(-0.075 * t))
+```glsl
+float depth   = -hit.y;
+vec2  xs      = hit.xz + sunRefr.xz * (depth / sunRefr.y);     // where this light entered the water
+float shadow  = shadowAt(vec3(xs.x, 0.0, xs.y) - sunDir * 0.08);
+float caustic = caustics(xs, depth);
+vec3  light   = sun * NdotL * shadow * caustic * exp(-absorb * depth / sunRefr.y)
+              + ambient * exp(-absorb * depth);
+vec3  under   = albedo * light * exp(-absorb * t) + scatter * (1.0 - exp(-0.075 * t));
 ```
 
 `sunRefr` is the sun direction refracted into the water, pointing up toward the light. Compute it
@@ -58,11 +58,11 @@ light give Mediterranean water. Raise green absorption for colder, greener water
 
 ## Caustics
 
-```
-H   = waveHess(xs, px)                 // x: trace, y: determinant
-a   = min(depth, 5.0) * vec3(0.235, 0.25, 0.265)
-det = 1.0 - a * H.x + a * a * H.y
-I   = min(1.18 / (abs(det) + 0.18), 4.5)
+```glsl
+vec2 H   = waveHess(xs, px);                // x: trace, y: determinant
+vec3 a   = min(depth, 5.0) * vec3(0.235, 0.25, 0.265);
+vec3 det = 1.0 - a * H.x + a * a * H.y;
+vec3 I   = min(1.18 / (abs(det) + 0.18), 4.5);
 ```
 
 The three slightly different `a` values give a faint colour fringe on the bright lines. Fade the
@@ -78,8 +78,8 @@ render. In the shader, transform the world point by the matrix, divide by w, rej
   cast shadows, so this cannot cause acne, and it lets thin objects resting on the surface (a leaf
   at 3 cm) register.
 - **Version caveat.** In Three.js r160 the shadow map stores depth packed into RGBA; unpack it with
-  `unpackRGBAToDepth` from `#include <packing>`. Newer releases may use a depth texture instead.
-  Pin the Three.js version, and if you must use another one, check how its shadow map stores depth
+  `unpackRGBAToDepth` from the `packing` chunk. Newer releases may use a depth texture instead.
+  Keep to that release; if you must use another one, check how its shadow map stores depth
   before copying the lookup.
 - When the scene is rendered twice per frame (reflection and main), set
   `renderer.shadowMap.autoUpdate = false` and `needsUpdate = true` once per frame.

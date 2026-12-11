@@ -290,7 +290,7 @@ sea-tree-skills/
 │       │   └── evals/           2 test cases
 │       └── threejs-procedural-trees/
 │           ├── SKILL.md
-│           ├── references/      species, branches and bark, foliage material, module, gallery page
+│           ├── references/      species, branches and bark, foliage material, module
 │           └── evals/           3 test cases
 ├── examples/                    runnable code: sea-starter.html, plants.js, plant-gallery.html
 ├── tools/                       embed_examples.py, which copies examples/ into the references

@@ -2,12 +2,12 @@
 
 The complete plant module (Three.js r160, ES module). Save the code block below as `plants.js`, unchanged, and import `createPlantKit` from it. Copy the block out with a tool rather than retyping it: it is long, and the species tables are easy to damage.
 
-It imports `three` as a bare module name, so the page that loads it needs an import map or a bundler that resolves `three`.
+It imports `three` as a bare module name, so the page that uses it needs an import map or a bundler that resolves `three`.
 
 ```js
 // plants.js: procedural trees and plants for Three.js (tested with r160). No textures, no models.
 //
-//   import { createPlantKit } from './plants.js';
+//   Import createPlantKit from this file, then:
 //   const kit = createPlantKit({ scene, sunDir, sunColor });   // sunColor: light colour * intensity / PI
 //   kit.plant('olive', x, z);                                   // returns a THREE.Group
 //   kit.update(dt);                                             // every frame: advances the wind
@@ -205,7 +205,10 @@ gl_Position = projectionMatrix * mvPosition;
 transformed.xz += windBend(modelMatrix[3].xyz, transformed.y, aBark.w);`;
 
   /* ================= foliage material ================= */
-  const FOLIAGE_VERT_HEAD = '#include <common>\nattribute vec4 aCrown;\nuniform float uTime, uWind;\nuniform vec3 uSway;' + WIND_GUST;
+  const FOLIAGE_VERT_HEAD = `#include <common>
+attribute vec4 aCrown;
+uniform float uTime, uWind;
+uniform vec3 uSway;` + WIND_GUST;
   function foliage(o) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: o.rough ?? 0.6 });
     const own = { uBack: { value: C(o.back ?? 0xffffff) }, uBackMix: { value: o.backMix ?? 0 }, uTrans: { value: o.trans ?? 0.3 }, uSway: { value: v3(o.bend ?? 0.02, o.flutter ?? 0.01, o.height ?? 5) } };
@@ -213,12 +216,17 @@ transformed.xz += windBend(modelMatrix[3].xyz, transformed.y, aBark.w);`;
       Object.assign(sh.uniforms, own, U);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', FOLIAGE_VERT_HEAD)
-        .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\ntransformedNormal = normalize(mix(transformedNormal, normalMatrix*aCrown.xyz, 0.5));')
+        .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+transformedNormal = normalize(mix(transformedNormal, normalMatrix*aCrown.xyz, 0.5));`)
         .replace('#include <project_vertex>', WIND_FOLIAGE);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uBack, uSunDir, uSunColor;\nuniform float uBackMix, uTrans;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\nif(!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, uBack*dot(diffuseColor.rgb, vec3(1.15)), uBackMix);')
-        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
+        .replace('#include <common>', `#include <common>
+uniform vec3 uBack, uSunDir, uSunColor;
+uniform float uBackMix, uTrans;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+if(!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, uBack*dot(diffuseColor.rgb, vec3(1.15)), uBackMix);`)
+        .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+normal = normalize(vNormal);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
   vec3 Lv = normalize((viewMatrix*vec4(uSunDir, 0.0)).xyz);
@@ -249,8 +257,12 @@ transformed.xz += windBend(modelMatrix[3].xyz, transformed.y, aBark.w);`;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, own, U);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 aBark;\nvarying vec3 vBark;\nuniform float uTime, uWind;' + WIND_GUST)
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBark = aBark.xyz;' + WIND_WOOD);
+        .replace('#include <common>', `#include <common>
+attribute vec4 aBark;
+varying vec3 vBark;
+uniform float uTime, uWind;` + WIND_GUST)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+vBark = aBark.xyz;` + WIND_WOOD);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
 varying vec3 vBark;
@@ -305,7 +317,9 @@ diffuseColor.rgb = bcol;`)
   barkDepth.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aBark;\nuniform float uTime, uWind;' + WIND_GUST)
+      .replace('#include <common>', `#include <common>
+attribute vec4 aBark;
+uniform float uTime, uWind;` + WIND_GUST)
       .replace('#include <begin_vertex>', '#include <begin_vertex>' + WIND_WOOD);
   };
   barkDepth.customProgramCacheKey = () => 'barkDepth';

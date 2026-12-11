@@ -1,6 +1,6 @@
 ---
 name: threejs-procedural-trees
-description: Builds realistic trees, shrubs, palms, conifers, vines, grasses, flowers and potted plants in Three.js entirely from code, with real branch structure, procedural bark, tens of thousands of individual leaves, soft volumetric shading, light shining through foliage, wind sway and proper shadows, using no textures or downloaded models. Ships a ready module with fifteen species (olive, oak, birch, willow, stone pine, spruce, cypress, date palm, boxwood, lavender, bougainvillea, agave, fern, grass, flowers). Use this skill whenever the user wants trees, a forest, a garden, a park, bushes, hedges, ivy, flowers or any vegetation in a Three.js or WebGL scene, asks to make trees or plants "more realistic", or complains that trees look like cones, lollipops, blobs or low-poly placeholders, or that trunks look like plastic pipes, even if they do not say "procedural".
+description: Builds realistic trees, shrubs, palms, conifers, vines, grasses, flowers and potted plants in Three.js entirely from code, with real branch structure, procedural bark, tens of thousands of individual leaves, soft volumetric shading, light shining through foliage, wind sway and proper shadows, using no textures or model files. Ships a ready module with fifteen species (olive, oak, birch, willow, stone pine, spruce, cypress, date palm, boxwood, lavender, bougainvillea, agave, fern, grass, flowers). Use this skill whenever the user wants trees, a forest, a garden, a park, bushes, hedges, ivy, flowers or any vegetation in a Three.js or WebGL scene, asks to make trees or plants "more realistic", or complains that trees look like cones, lollipops, blobs or low-poly placeholders, or that trunks look like plastic pipes, even if they do not say "procedural".
 license: MIT
 ---
 
@@ -25,22 +25,19 @@ alpha-tested cards, no model files.
 
 `references/plants-module.md` holds a working ES module (Three.js r160) with the whole toolkit and
 fifteen species, as one code block. Save that block as `plants.js`, unchanged (copy it out with a
-tool rather than retyping it), and use it directly:
+tool rather than retyping it), import `createPlantKit` from the saved file, and use it directly:
 
 ```js
-import { createPlantKit } from './plants.js';
 const kit = createPlantKit({ scene, sunDir, sunColor });  // sunColor = light colour * intensity / PI
 kit.plant('olive', x, z);                                  // returns a THREE.Group you can move or scale
 kit.plant('cypress', x, z, { height: 8 });
 kit.update(dt);                                            // every frame: advances the wind
 ```
 
-`references/gallery-page.md` holds a page that shows every species side by side. Save it next to
-`plants.js` and open it through a local web server.
+The module imports `three` as a bare module name, so the page that uses it needs an import map (or
+the project's bundler) that resolves `three` to Three.js release 0.160.
 
-The module and the page import `three` and `three/addons/` as bare module names, so the page that
-loads them needs an import map (or the project's bundler) that resolves both to Three.js release
-0.160.
+To see every species at once, plant each one in a row on plain ground with a sun and shadows.
 
 If the project must be a single HTML file, paste the module's contents into the page's module
 script and drop the `export`. If only one or two species are needed, keep the toolkit and delete
@@ -142,7 +139,7 @@ variation.
 ## Budget
 
 Count triangles per frame as `sprigs * triangles per sprig * passes`. A scene with shadows renders
-foliage twice, and three times with a planar reflection. The gallery's fifteen plants are about
+foliage twice, and three times with a planar reflection. All fifteen plants side by side are about
 1.2 million triangles and run at well over 60 frames per second on a mid-range desktop GPU; this
 was not measured on phones or integrated graphics. Scale counts with the kit's `quality` option
 and lower it on small screens.
@@ -160,7 +157,7 @@ Render and inspect three views before calling it done:
 - **Far**, whole plant in frame. The silhouette alone should say which species it is.
 
 If a browser tool is available, take these screenshots yourself. A hidden or background tab does
-not run `requestAnimationFrame`, so expose a `tick(dt)` function (the gallery does) and call it a
+not run `requestAnimationFrame`, so expose a `tick(dt)` function and call it a
 few times before capturing.
 
 ## Known traps
@@ -188,4 +185,3 @@ few times before capturing.
 - `references/branches-and-bark.md`: the grower, junctions, roots, and the bark shader.
 - `references/foliage-material.md`: the foliage shader patch and wind.
 - `references/plants-module.md`: the module, as one code block to save as `plants.js`.
-- `references/gallery-page.md`: a page showing every species side by side, to save next to it.

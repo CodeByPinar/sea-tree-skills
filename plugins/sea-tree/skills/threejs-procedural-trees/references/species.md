@@ -127,4 +127,4 @@ Work from the outside in, and look at a photograph of the plant first.
 1. Add the sprig to `SPRIG` (a function returning a built `Geo`).
 2. Add or reuse a foliage preset in `F` and a bark preset in `BARK`.
 3. Add a function to `species` that calls `growTree`, `blob` or `rosette` on the group it is given.
-4. Add it to the gallery's `LAYOUT` and look at it close and far.
+4. Plant it next to the others and look at it close and far.

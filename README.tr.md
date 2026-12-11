@@ -289,7 +289,7 @@ sea-tree-skills/
 │       │   └── evals/           2 test senaryosu
 │       └── threejs-procedural-trees/
 │           ├── SKILL.md
-│           ├── references/      türler, dallar ve kabuk, yaprak malzemesi, modül, galeri sayfası
+│           ├── references/      türler, dallar ve kabuk, yaprak malzemesi, modül
 │           └── evals/           3 test senaryosu
 ├── examples/                    çalışan kod: sea-starter.html, plants.js, plant-gallery.html
 ├── tools/                       embed_examples.py: examples/ içeriğini başvuru belgelerine kopyalar

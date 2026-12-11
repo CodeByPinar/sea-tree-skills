@@ -3,7 +3,7 @@
 Base: `MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness })`. Final leaf
 colour is vertex colour (gradient within the sprig) times instance colour (tint and inner
 darkening). Everything below is added in `onBeforeCompile` by replacing shader chunks. The chunk
-names are those of Three.js r160; pin the version, because chunk names change between releases.
+names are those of Three.js r160 and differ in other releases, so keep to that release.
 
 Set `material.customProgramCacheKey` to a constant string so all foliage materials share one
 compiled program while keeping their own uniform values.
@@ -19,7 +19,7 @@ crown normals.
 
 ## Vertex stage
 
-**Crown normal**, after `#include <defaultnormal_vertex>`:
+**Crown normal**, after the `defaultnormal_vertex` chunk:
 
 ```glsl
 transformedNormal = normalize(mix(transformedNormal, normalMatrix * aCrown.xyz, 0.5));
@@ -28,7 +28,7 @@ transformedNormal = normalize(mix(transformedNormal, normalMatrix * aCrown.xyz, 
 A blend of 0.5 keeps leaf-level variation. Raise it toward 0.8 for dense, smooth crowns (clipped
 hedges), lower it for sparse, twiggy ones.
 
-**Wind**, replacing `#include <project_vertex>`. Apply the instance matrix first so the offset is
+**Wind**, replacing the `project_vertex` chunk. Apply the instance matrix first so the offset is
 in the plant's space, then add a whole-plant bend and a per-sprig flutter:
 
 ```glsl
@@ -66,13 +66,13 @@ foliage depth, wood colour, wood depth). Four hand-copied versions will drift ap
 
 To check it, do not trust your eye on a still frame. Point the camera at a patch of ground that
 holds only shadow, read the pixels at two times, and count how many changed; then remove the
-custom depth materials and repeat. The second count should be zero. On the gallery this gives
+custom depth materials and repeat. The second count should be zero. With all fifteen plants in view this gave
 about a third of the pixels changing with the materials and none without (wind exaggerated five
 times for the test).
 
 ## Fragment stage
 
-**Two-sided colour**, after `#include <color_fragment>`:
+**Two-sided colour**, after the `color_fragment` chunk:
 
 ```glsl
 if(!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, uBack * dot(diffuseColor.rgb, vec3(1.15)), uBackMix);
@@ -80,13 +80,13 @@ if(!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, uBack * dot(diffuse
 
 Scaling the back colour by the leaf's own brightness preserves the inner darkening.
 
-**Undo the normal flip**, after `#include <normal_fragment_begin>`:
+**Undo the normal flip**, after the `normal_fragment_begin` chunk:
 
 ```glsl
 normal = normalize(vNormal);
 ```
 
-**Translucency**, after `#include <emissivemap_fragment>`:
+**Translucency**, after the `emissivemap_fragment` chunk:
 
 ```glsl
 vec3 Lv = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz);
