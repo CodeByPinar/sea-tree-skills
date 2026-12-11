@@ -29,7 +29,7 @@ than retyping it), make `createPlantKit` importable as that file explains, and u
 
 ```js
 const kit = createPlantKit({ scene, sunDir, sunColor });  // sunColor = light colour * intensity / PI
-kit.plant('olive', x, z);                                  // returns a THREE.Group you can move or scale
+kit.plant('olive', x, z);                                  // returns an Object3D you can move or scale
 kit.plant('cypress', x, z, { height: 8 });
 kit.update(dt);                                            // every frame: advances the wind
 ```
@@ -43,7 +43,7 @@ If the project must be a single HTML file, paste the block into the page's modul
 is. If only one or two species are needed, keep the toolkit and delete
 the other entries from `species` and `SPRIG`.
 
-When a species is missing, do not fall back to a green ball. Add it: `kit.builders` exposes the
+When a species is missing, do not fall back to a green ball. Add it: `kit.toolkit` exposes the
 building functions, and `references/species.md` explains how each existing species is specified and how to
 derive a new one.
 

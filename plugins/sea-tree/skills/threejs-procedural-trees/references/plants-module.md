@@ -11,7 +11,7 @@ It imports `three` as a bare module name, so the page that uses it needs an impo
 //
 //   Import createPlantKit from this file, then:
 //   const kit = createPlantKit({ scene, sunDir, sunColor });   // sunColor: light colour * intensity / PI
-//   kit.plant('olive', x, z);                                   // returns a THREE.Group
+//   kit.plant('olive', x, z);                                   // returns a THREE.Object3D
 //   kit.update(dt);                                             // every frame: advances the wind
 //
 // Species: olive, oak, birch, willow, stonePine, spruce, cypress, datePalm,
@@ -21,6 +21,7 @@ import * as THREE from 'three';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = hex => new THREE.Color(hex);
 const sstep = THREE.MathUtils.smoothstep;
+const dot3 = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 
 function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101, wind = 1 }) {
   const Q = quality;
@@ -39,7 +40,7 @@ function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101,
     constructor() { this.p = []; this.c = []; this.i = []; }
     v(q, col) { this.p.push(q.x, q.y, q.z); this.c.push(col.r, col.g, col.b); return this.p.length / 3 - 1; }
     quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
-    build() {
+    toGeometry() {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
@@ -75,19 +76,19 @@ function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101,
         const y = 0.1 + 0.85 * k / 6, rot = k * 1.57 + 0.4;
         for (const sg of [1, -1]) { const ox = Math.cos(rot) * sg, oz = Math.sin(rot) * sg; leaf(G, v3(0, y, 0), v3(ox * 0.78, 0.62, oz * 0.78).normalize(), v3(-oz, 0, ox), 0.31 - 0.08 * k / 7, 0.064, 0.014, c0, c1); }
       }
-      return G.build();
+      return G.toGeometry();
     },
     broad: (a = 0x2f5a2a, b = 0x4f8a3a) => () => {       // alternate ovate leaves: oak, citrus, laurel
       const G = new Geo(), c0 = C(a), c1 = C(b);
       twig(G, 1, 0.016, C(0x4a4030));
       for (let k = 0; k < 7; k++) { const rot = k * 2.4, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(0, 0.1 + 0.14 * k, 0), v3(ox * 0.8, 0.6, oz * 0.8).normalize(), v3(-oz, 0, ox), 0.42, 0.22, 0.03, c0, c1); }
-      return G.build();
+      return G.toGeometry();
     },
     small: () => {                                      // birch, poplar: small pointed leaves on thin stalks
       const G = new Geo(), c0 = C(0x5c8a2e), c1 = C(0x9bbf45);
       twig(G, 1, 0.008, C(0x3d2f25));
       for (let k = 0; k < 10; k++) { const rot = k * 2.4, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(ox * 0.05, 0.08 + 0.095 * k, oz * 0.05), v3(ox * 0.75, -0.25, oz * 0.75).normalize(), v3(-oz, 0, ox), 0.2, 0.15, 0.02, c0, c1); }
-      return G.build();
+      return G.toGeometry();
     },
     cypress: () => {                                    // flat fan of scale-leaf branchlets
       const G = new Geo(), c0 = C(0x263d22), c1 = C(0x55733b);
@@ -96,7 +97,7 @@ function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101,
         const y = 0.06 + 0.8 * k / 5, len = 0.5 * (1 - 0.6 * k / 5);
         for (const sg of [1, -1]) { const a = v3(sg * 0.72, 0.68, (k % 2 ? 0.14 : -0.14) * sg).normalize(); leaf(G, v3(0, y, 0), a, v3(-a.y * sg, a.x * sg, 0).normalize(), len, 0.10, 0.012, c0, c1); }
       }
-      return G.build();
+      return G.toGeometry();
     },
     pine: () => {                                       // a tuft of long needles around the twig tip
       const G = new Geo(), c0 = C(0x2f4a22), c1 = C(0x6a8a3a);
@@ -105,7 +106,7 @@ function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101,
         const rot = k * 2.4, el = 0.35 + 0.75 * ((k * 7) % 10) / 10, ox = Math.cos(rot), oz = Math.sin(rot);
         leaf(G, v3(0, 0.3 + 0.4 * (k / 34), 0), v3(ox * Math.sin(el), Math.cos(el), oz * Math.sin(el)), v3(-oz, 0, ox), 0.7, 0.03, 0.004, c0, c1);
       }
-      return G.build();
+      return G.toGeometry();
     },
     spruce: () => {                                     // a comb of short needles on a twig
       const G = new Geo(), c0 = C(0x1f3b26), c1 = C(0x4a6e45);
@@ -114,13 +115,13 @@ function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101,
         const y = 0.04 + 0.048 * k;
         for (const [ox, oz] of [[1, 0.25], [-1, 0.25], [0.45, 1], [-0.45, 1]]) leaf(G, v3(0, y, 0), v3(ox * 0.8, 0.45, oz * 0.8).normalize(), v3(-oz, 0, ox).normalize(), 0.22, 0.034, 0.004, c0, c1);
       }
-      return G.build();
+      return G.toGeometry();
     },
     willow: () => {                                     // a hanging strand of narrow leaves
       const G = new Geo(), c0 = C(0x5e8231), c1 = C(0xa6bf55);
       twig(G, 1, 0.006, C(0x8a8a3a));
       for (let k = 0; k < 14; k++) { const rot = k * 2.4, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(0, 0.05 + 0.068 * k, 0), v3(ox * 0.5, 0.86, oz * 0.5).normalize(), v3(-oz, 0, ox), 0.2, 0.032, 0.006, c0, c1); }
-      return G.build();
+      return G.toGeometry();
     },
     frond: () => {                                      // palm frond: arching rachis, leaflets both sides
       const G = new Geo(), c0 = C(0x3a5a26), c1 = C(0x7a9a42), arch = 0.42, pts = [], wid = [];
@@ -130,7 +131,7 @@ function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101,
         const y = 0.14 + 0.84 * k / 25, len = 0.30 * Math.pow(Math.sin(Math.PI * Math.pow(y, 0.8)), 0.6) + 0.04;
         for (const sg of [1, -1]) leaf(G, v3(0, y, -arch * y * y), v3(sg * 0.82, 0.42, -0.28 - arch * y).normalize(), v3(0.42 * sg, -0.82, 0).normalize(), len, 0.045, 0.008, c0, c1);
       }
-      return G.build();
+      return G.toGeometry();
     },
     fern: () => {                                       // fern frond: tapering pinnae on an arched stem
       const G = new Geo(), c0 = C(0x2f6a2a), c1 = C(0x7ab04a), arch = 0.55;
@@ -141,7 +142,7 @@ function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101,
       const pts = [], wid = [];
       for (let i = 0; i <= 6; i++) { const y = i / 6; pts.push(v3(0, y, -arch * y * y)); wid.push(0.016); }
       blade(G, pts, wid, v3(1, 0, 0), v3(0, 0, 1), 0.2, C(0x4a5a2a), C(0x6a8a3a));
-      return G.build();
+      return G.toGeometry();
     },
     grass: (a = 0x3d5a24, b = 0xa9a85a) => () => {       // a fan of arching blades
       const G = new Geo(), c0 = C(a), c1 = C(b);
@@ -150,26 +151,26 @@ function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101,
         for (let i = 0; i <= 4; i++) { const t = i / 4; pts.push(v3(ox * (0.03 + lean * t * t * L), L * t * (1 - 0.25 * t * lean), oz * (0.03 + lean * t * t * L))); wid.push(0.05 * (1 - 0.9 * t)); }
         blade(G, pts, wid, v3(-oz, 0, ox), v3(ox, 0.3, oz).normalize(), 0.25, c0, c1);
       }
-      return G.build();
+      return G.toGeometry();
     },
     agave: () => {                                      // one thick, tapering, gutter-shaped blade
       const G = new Geo(), pts = [], wid = [];
       for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(v3(0, t, -0.18 * t * t)); wid.push(0.24 * Math.pow(Math.sin(Math.PI * (0.18 + 0.82 * t)), 0.7) * (1 - 0.35 * t) + 0.004); }
       blade(G, pts, wid, v3(1, 0, 0), v3(0, 0, 1), 0.38, C(0x5f8a7a), C(0x9fbfa8));
-      return G.build();
+      return G.toGeometry();
     },
     lavender: () => {                                   // grey leaves low on the stem, a purple spike on top
       const G = new Geo(), g0 = C(0x6f8a6a), g1 = C(0xa5b79a), p0 = C(0x5a3f9a), p1 = C(0x9a7ad0);
       twig(G, 1, 0.008, C(0x7a8a6a));
       for (let k = 0; k < 8; k++) { const rot = k * 2.4, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(0, 0.04 + 0.05 * k, 0), v3(ox * 0.6, 0.8, oz * 0.6).normalize(), v3(-oz, 0, ox), 0.22, 0.03, 0.005, g0, g1); }
       for (let k = 0; k < 26; k++) { const rot = k * 2.4, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(ox * 0.01, 0.66 + 0.013 * k, oz * 0.01), v3(ox * 0.8, 0.6, oz * 0.8).normalize(), v3(-oz, 0, ox), 0.07, 0.045, 0.01, p0, p1); }
-      return G.build();
+      return G.toGeometry();
     },
     bract: () => {                                      // bougainvillea: papery bracts in threes
       const G = new Geo(), c0 = C(0xa3155f), c1 = C(0xe2459b);
       twig(G, 1, 0.012, C(0x4a4030));
       [[0.45, 0.2], [0.75, 2.3], [1.0, 4.1]].forEach(([y, r0]) => { for (let k = 0; k < 3; k++) { const rot = r0 + k * 2.094, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(ox * 0.02, y, oz * 0.02), v3(ox * 0.85, 0.5, oz * 0.85).normalize(), v3(-oz, 0, ox), 0.30, 0.24, 0.035, c0, c1); } });
-      return G.build();
+      return G.toGeometry();
     },
     flower: (petal0, petal1, n, cup, centre) => () => {  // a stem, two leaves, a ring of petals
       const G = new Geo(), c0 = C(petal0), c1 = C(petal1), g0 = C(0x3d6a2a), g1 = C(0x6a9a3a), cc = C(centre);
@@ -177,7 +178,7 @@ function createPlantKit({ scene, sunDir, sunColor, quality = 1, seed = 20260101,
       for (const sg of [1, -1]) leaf(G, v3(0, 0.25, 0), v3(sg * 0.7, 0.7, 0.1).normalize(), v3(0, 0, 1), 0.3, 0.07, 0.01, g0, g1);
       for (let k = 0; k < n; k++) { const rot = k * 6.283 / n, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(ox * 0.02, 1, oz * 0.02), v3(ox * Math.cos(cup), Math.sin(cup), oz * Math.cos(cup)), v3(-oz, 0, ox), 0.2, n > 6 ? 0.06 : 0.2, 0.012, c0, c1); }
       for (let k = 0; k < 6; k++) { const rot = k * 1.047, ox = Math.cos(rot), oz = Math.sin(rot); leaf(G, v3(0, 1.005, 0), v3(ox * 0.9, 0.4, oz * 0.9).normalize(), v3(-oz, 0, ox), 0.045, 0.05, 0.01, cc, cc); }
-      return G.build();
+      return G.toGeometry();
     },
   };
   const geoCache = new Map();
@@ -336,19 +337,19 @@ uniform float uTime, uWind;` + WIND_GUST)
 
   /* ================= instancing ================= */
   const _m = new THREE.Matrix4(), _x = v3(), _y = v3(), _z = v3(), _s = v3();
-  // items: { p, axis (sprig direction), face (hint for the leaf plane), s (scale), col (tint), crown (outward normal), phase (wind phase) }
+  // items: { p, axis (sprig direction), face (hint for the leaf plane), s (scale), col (tint), outward (normal pointing out of the crown), phase (wind phase) }
   function scatter(g, baseGeo, mat, items, shadow = true) {
     if (!items.length) return null;
     const geo = baseGeo.clone();                         // per-mesh clone: aCrown is an instanced attribute of the geometry
     const im = new THREE.InstancedMesh(geo, mat, items.length), cr = new Float32Array(items.length * 4);
     items.forEach((it, i) => {
       _y.copy(it.axis).normalize();
-      _z.copy(it.face).addScaledVector(_y, -it.face.dot(_y));
+      _z.copy(it.face).addScaledVector(_y, -dot3(it.face, _y));
       if (_z.lengthSq() < 1e-5) _z.set(_y.y, _y.z, _y.x).addScaledVector(_y, -(_y.y * _y.x + _y.z * _y.y + _y.x * _y.z));
       _z.normalize(); _x.crossVectors(_y, _z);
       _m.makeBasis(_x, _y, _z).scale(_s.setScalar(it.s)).setPosition(it.p);
       im.setMatrixAt(i, _m); im.setColorAt(i, it.col);
-      cr.set([it.crown.x, it.crown.y, it.crown.z, it.phase], i * 4);
+      cr.set([it.outward.x, it.outward.y, it.outward.z, it.phase], i * 4);
     });
     geo.setAttribute('aCrown', new THREE.InstancedBufferAttribute(cr, 4));
     im.castShadow = shadow; im.receiveShadow = true;
@@ -370,7 +371,7 @@ uniform float uTime, uWind;` + WIND_GUST)
         if (j < pts.length - 1) T.subVectors(pts[j + 1], pts[j]).normalize();
         if (j === 0) { N.set(1, 0, 0); if (Math.abs(T.x) > 0.9) N.set(0, 0, 1); }
         else { q.setFromUnitVectors(pT, T); N.applyQuaternion(q); dist += pts[j].distanceTo(pts[j - 1]); }
-        N.addScaledVector(T, -N.dot(T)).normalize(); B.crossVectors(T, N);
+        N.addScaledVector(T, -dot3(N, T)).normalize(); B.crossVectors(T, N);
         for (let k = 0; k < sides; k++) {
           const a = k / sides * Math.PI * 2 + (o.twist ?? 0) * dist;
           let r = radii[j];
@@ -420,13 +421,13 @@ uniform float uTime, uWind;` + WIND_GUST)
         const axis = pts[j + 1].clone().sub(pts[j]).normalize().multiplyScalar(F.mix.tan).addScaledVector(randUnit(), F.mix.rnd).addScaledVector(crown, F.mix.out);
         axis.y += F.mix.y;
         const size = (F.size[0] + (F.size[1] - F.size[0]) * rnd()) * (S.scale ?? 1);
-        items.push({ p, axis, crown, face: randUnit(), s: size, phase: rnd() * 6.28, dist: p.distanceTo(centre) });
+        items.push({ p, axis, outward: crown, face: randUnit(), s: size, phase: rnd() * 6.28, dist: p.distanceTo(centre) });
         if (F.hang) {                                     // weeping: a curtain of strands, each hanging from the last
           const jx = (rnd() - 0.5) * 0.06, jz = (rnd() - 0.5) * 0.06, nH = Math.round(F.hang * (0.6 + 0.6 * rnd()));
           for (let k = 1; k <= nH; k++) {
             const q = v3(p.x + jx * k, p.y - k * size * 0.92, p.z + jz * k);
             if (q.y < 0.35) break;
-            items.push({ p: q, axis: v3(jx * 3, -1, jz * 3), crown: q.clone().sub(centre).normalize(), face: randUnit(), s: size, phase: rnd() * 6.28, dist: q.distanceTo(centre) });
+            items.push({ p: q, axis: v3(jx * 3, -1, jz * 3), outward: q.clone().sub(centre).normalize(), face: randUnit(), s: size, phase: rnd() * 6.28, dist: q.distanceTo(centre) });
           }
         }
       }
@@ -491,15 +492,15 @@ uniform float uTime, uWind;` + WIND_GUST)
   }
 
   /* ================= helpers for plants without visible branching ================= */
-  // Sprigs in an ellipsoid shell: shrubs, hedges balls, flower heads.
+  // Sprigs in an ellipsoid layer: shrubs, hedges balls, flower heads.
   function blob(g, cy, rx, ry, rz, n, geo, mat, s0, s1, o = {}) {
     const items = [];
     for (let i = 0; i < Math.round(n * Q); i++) {
       const d = randUnit();
       if (!o.full && d.y < -0.3) d.y *= -0.5;                 // open underneath unless the plant is foliage to the ground
       d.normalize();
-      const dep = (o.shell ?? 0.3) + (1 - (o.shell ?? 0.3)) * Math.sqrt(rnd());
-      items.push({ p: v3(d.x * rx * dep, cy + d.y * ry * dep, d.z * rz * dep), crown: d, phase: rnd() * 6.28, axis: d.clone().addScaledVector(randUnit(), o.jitter ?? 0.5).add(v3(0, o.up ?? 0.3, 0)), face: randUnit(), s: s0 + (s1 - s0) * rnd(), col: tint(0.5 + 0.5 * dep, o.spread ?? 0.3) });
+      const dep = (o.inner ?? 0.3) + (1 - (o.inner ?? 0.3)) * Math.sqrt(rnd());
+      items.push({ p: v3(d.x * rx * dep, cy + d.y * ry * dep, d.z * rz * dep), outward: d, phase: rnd() * 6.28, axis: d.clone().addScaledVector(randUnit(), o.jitter ?? 0.5).add(v3(0, o.up ?? 0.3, 0)), face: randUnit(), s: s0 + (s1 - s0) * rnd(), col: tint(0.5 + 0.5 * dep, o.spread ?? 0.3) });
     }
     return scatter(g, geo, mat, items);
   }
@@ -510,7 +511,7 @@ uniform float uTime, uWind;` + WIND_GUST)
       const t = (i + 0.5) / n, az = i * 2.39996 + rnd() * 0.3, tilt = tilt0 + (tilt1 - tilt0) * Math.pow(t, o.pow ?? 1) + (rnd() - 0.5) * 0.15;
       const out = v3(Math.cos(az), 0, Math.sin(az)), axis = v3(out.x * Math.sin(tilt), Math.cos(tilt), out.z * Math.sin(tilt));
       // the leaf plane faces up: 'face' is the up vector, which scatter() makes perpendicular to the axis
-      items.push({ p: v3(out.x * (o.r ?? 0.02), y0, out.z * (o.r ?? 0.02)), axis, face: v3(0, 1, 0).addScaledVector(out, -0.2), crown: axis.clone().lerp(v3(0, 1, 0), 0.5).normalize(), s: s0 + (s1 - s0) * rnd(), phase: rnd() * 6.28, col: tint(0.72 + 0.28 * (1 - t), o.spread ?? 0.2) });
+      items.push({ p: v3(out.x * (o.r ?? 0.02), y0, out.z * (o.r ?? 0.02)), axis, face: v3(0, 1, 0).addScaledVector(out, -0.2), outward: axis.clone().lerp(v3(0, 1, 0), 0.5).normalize(), s: s0 + (s1 - s0) * rnd(), phase: rnd() * 6.28, col: tint(0.72 + 0.28 * (1 - t), o.spread ?? 0.2) });
     }
     return scatter(g, geo, mat, items);
   }
@@ -611,7 +612,7 @@ uniform float uTime, uWind;` + WIND_GUST)
         p.y = y0 + t * Hc;
         const crown = out.clone(); crown.y = 0.2 + 0.6 * t; crown.normalize();
         const ao = 0.38 + 0.62 * sstep(dep, 0.45, 1), warm = rnd();
-        items.push({ p, crown, phase: rnd() * 6.28, s: (0.22 + 0.15 * rnd()) * (1 - 0.25 * t), axis: v3(0, 1, 0).addScaledVector(out, 0.3 + 0.45 * rnd()).addScaledVector(randUnit(), 0.25), face: out.clone().addScaledVector(randUnit(), 0.6), col: new THREE.Color(ao * (0.8 + 0.6 * warm), ao * (0.9 + 0.3 * warm), ao * (0.8 + 0.25 * rnd())) });
+        items.push({ p, outward: crown, phase: rnd() * 6.28, s: (0.22 + 0.15 * rnd()) * (1 - 0.25 * t), axis: v3(0, 1, 0).addScaledVector(out, 0.3 + 0.45 * rnd()).addScaledVector(randUnit(), 0.25), face: out.clone().addScaledVector(randUnit(), 0.6), col: new THREE.Color(ao * (0.8 + 0.6 * warm), ao * (0.9 + 0.3 * warm), ao * (0.8 + 0.25 * rnd())) });
       }
       scatter(g, sprig('cypress', SPRIG.cypress), F.conifer(), items);
       const pts = [];
@@ -626,7 +627,7 @@ uniform float uTime, uWind;` + WIND_GUST)
       for (let i = 0; i <= 12; i++) { const f = i / 12; pts.push(v3(Math.cos(az) * lx * f * f, -0.2 + (H + 0.2) * f, Math.sin(az) * lx * f * f)); rs.push(0.24 * (1 + 0.35 * Math.exp(-f * 9)) * (1 - 0.12 * f)); }
       t.add(pts, rs, { sides: 14, flare: 0.25, roots: 9 });
       t.mesh(g, BARK.palm);
-      const top = pts[12], crown = new THREE.Group();
+      const top = pts[12], crown = new THREE.Object3D();
       crown.position.copy(top); g.add(crown);
       const boot = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), BARK.palm);       // the swollen crown base
       boot.geometry.setAttribute('aBark', new THREE.Float32BufferAttribute(new Float32Array(boot.geometry.attributes.position.count * 4).fill(0), 4));
@@ -638,7 +639,7 @@ uniform float uTime, uWind;` + WIND_GUST)
       const r = o.radius ?? 0.6;
       const core = new THREE.Mesh(new THREE.SphereGeometry(r * 0.72, 12, 8), new THREE.MeshStandardMaterial({ color: 0x0f1a0d, roughness: 1 }));
       core.position.y = r * 0.95; core.castShadow = true; g.add(core);
-      blob(g, r * 0.95, r * 0.9, r * 0.9, r * 0.9, 1100 * r / 0.6, sprig('box', SPRIG.broad(0x1f4a1f, 0x3f7a2e)), F.waxy(), 0.1, 0.16, { jitter: 0.35, up: 0.05, spread: 0.2, full: true, shell: 0.75 });
+      blob(g, r * 0.95, r * 0.9, r * 0.9, r * 0.9, 1100 * r / 0.6, sprig('box', SPRIG.broad(0x1f4a1f, 0x3f7a2e)), F.waxy(), 0.1, 0.16, { jitter: 0.35, up: 0.05, spread: 0.2, full: true, inner: 0.75 });
     },
     // A low dome of grey stems, each ending in a purple spike.
     lavender(g, o = {}) {
@@ -665,7 +666,7 @@ uniform float uTime, uWind;` + WIND_GUST)
     // A patch of grass tufts; dry straw tips by default, pass o.lush for green.
     grass(g, o = {}) {
       const r = o.radius ?? 0.8, items = [], geo = sprig(o.lush ? 'grassL' : 'grass', o.lush ? SPRIG.grass(0x2f5a1f, 0x7aa83a) : SPRIG.grass());
-      for (let i = 0; i < Math.round((o.count ?? 60) * Q); i++) { const a = rnd() * 6.283, d = r * Math.sqrt(rnd()); items.push({ p: v3(Math.cos(a) * d, 0, Math.sin(a) * d), axis: v3((rnd() - 0.5) * 0.3, 1, (rnd() - 0.5) * 0.3), face: randUnit(), s: (o.height ?? 0.35) * (0.6 + 0.8 * rnd()), crown: v3(0, 1, 0), phase: rnd() * 6.28, col: tint(0.85, 0.4) }); }
+      for (let i = 0; i < Math.round((o.count ?? 60) * Q); i++) { const a = rnd() * 6.283, d = r * Math.sqrt(rnd()); items.push({ p: v3(Math.cos(a) * d, 0, Math.sin(a) * d), axis: v3((rnd() - 0.5) * 0.3, 1, (rnd() - 0.5) * 0.3), face: randUnit(), s: (o.height ?? 0.35) * (0.6 + 0.8 * rnd()), outward: v3(0, 1, 0), phase: rnd() * 6.28, col: tint(0.85, 0.4) }); }
       scatter(g, geo, F.low(), items, false);
     },
     // A scatter of daisies and poppies among grass.
@@ -674,7 +675,7 @@ uniform float uTime, uWind;` + WIND_GUST)
       const kinds = [['daisy', SPRIG.flower(0xffffff, 0xf4f1e6, 12, 0.25, 0xf2c21a)], ['poppy', SPRIG.flower(0xd9281e, 0xf0503a, 5, 0.75, 0x2a1a1a)], ['cornflower', SPRIG.flower(0x3f5fd0, 0x7a94f0, 9, 0.45, 0x2a2a6a)]];
       for (const [key, maker] of kinds) {
         const items = [];
-        for (let i = 0; i < Math.round((o.count ?? 16) * Q); i++) { const a = rnd() * 6.283, d = r * Math.sqrt(rnd()); items.push({ p: v3(Math.cos(a) * d, 0, Math.sin(a) * d), axis: v3((rnd() - 0.5) * 0.35, 1, (rnd() - 0.5) * 0.35), face: randUnit(), s: 0.26 + 0.2 * rnd(), crown: v3(0, 1, 0), phase: rnd() * 6.28, col: tint(0.95, 0.15) }); }
+        for (let i = 0; i < Math.round((o.count ?? 16) * Q); i++) { const a = rnd() * 6.283, d = r * Math.sqrt(rnd()); items.push({ p: v3(Math.cos(a) * d, 0, Math.sin(a) * d), axis: v3((rnd() - 0.5) * 0.35, 1, (rnd() - 0.5) * 0.35), face: randUnit(), s: 0.26 + 0.2 * rnd(), outward: v3(0, 1, 0), phase: rnd() * 6.28, col: tint(0.95, 0.15) }); }
         scatter(g, sprig(key, maker), F.low(), items);
       }
       species.grass(g, { radius: r, count: 40, lush: true, height: 0.28 });
@@ -686,7 +687,7 @@ uniform float uTime, uWind;` + WIND_GUST)
     // Build one plant at (x, z). opts: scale, height, radius, size, count ... depending on the species. Returns its Group.
     plant(name, x = 0, z = 0, opts = {}) {
       if (!species[name]) throw new Error('Unknown species "' + name + '". Known: ' + Object.keys(species).join(', '));
-      const g = new THREE.Group();
+      const g = new THREE.Object3D();
       g.position.set(x, opts.y ?? 0, z);
       g.rotation.y = opts.yaw ?? rnd() * 6.283;
       const build = species[name];
@@ -696,7 +697,7 @@ uniform float uTime, uWind;` + WIND_GUST)
     },
     update(dt) { U.uTime.value += dt; },
     // The toolkit, for building species that are not in the list.
-    builders: { Geo, leaf, blade, twig, Tubes, scatter, blob, rosette, growTree, foliage, barkMat, tint, rnd, randUnit, sprig },
+    toolkit: { Geo, leaf, blade, twig, Tubes, scatter, blob, rosette, growTree, foliage, barkMat, tint, rnd, randUnit, sprig },
   };
 }
 ```

@@ -70,7 +70,7 @@ effect with depth (`mix(1, I, exp(-depth * 0.12))`) and weaken it on vertical wa
 
 ## Reading the shadow map by hand
 
-Pass `light.shadow.map.texture` and `light.shadow.matrix` as uniforms each frame after the first
+Pass the texture of the light's shadow map and the light's shadow matrix (both on `light.shadow`) as uniforms each frame after the first
 render. In the shader, transform the world point by the matrix, divide by w, reject points outside
 `[0,1]`, and compare depths with a few taps.
 

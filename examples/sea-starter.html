@@ -30,16 +30,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // [wavelength m, amplitude m, heading rad]
 const WAVE_DEFS = [[9, 0.05, 1.3], [5.3, 0.03, 0.9], [3.1, 0.018, 1.9], [1.9, 0.011, 0.4],
   [1.1, 0.008, 2.5], [0.7, 0.005, -0.2], [0.45, 0.0035, 3.6], [0.3, 0.0025, 1.1]];
-const WAVES = WAVE_DEFS.map(([lambda, amp, th], i) => {
+const WAVES = Array.from(WAVE_DEFS, ([lambda, amp, th], i) => {
   const k = 2 * Math.PI / lambda;
-  return { dirX: Math.cos(th), dirZ: Math.sin(th), k, amp, omega: Math.sqrt(9.81 * k), phase: i * 1.7 };
+  return { dirX: Math.cos(th), dirZ: Math.sin(th), k, amp, rate: Math.sqrt(9.81 * k), phase: i * 1.7 };
 });
 const NW = WAVES.length;
 function waveAt(x, z, t, kMax = Infinity) {           // same sum as waveField() below
   let h = 0, sx = 0, sz = 0;
   for (const w of WAVES) {
     if (w.k > kMax) continue;                          // big objects ignore ripples shorter than themselves
-    const arg = (w.dirX * x + w.dirZ * z) * w.k - w.omega * t + w.phase;
+    const arg = (w.dirX * x + w.dirZ * z) * w.k - w.rate * t + w.phase;
     h += w.amp * Math.sin(arg);
     const c = w.amp * w.k * Math.cos(arg);
     sx += c * w.dirX; sz += c * w.dirZ;
@@ -213,7 +213,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 6000);
 camera.position.set(-7, 3.2, 12);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(1, 0.5, 0);
+const { target } = controls;
+target.set(1, 0.5, 0);
 controls.maxPolarAngle = 1.5;                            // keep the camera above the water
 
 const sunDir = new THREE.Vector3(0.45, 0.5, -0.74).normalize();
@@ -221,8 +222,8 @@ const eta = 1 / 1.333, kk = eta * sunDir.y - Math.sqrt(1 - eta * eta * (1 - sunD
 const sunI = 3.3, hemiI = 1.2;
 const U = {
   uTime: { value: 0 }, uMode: { value: 0 }, uHasShadow: { value: 0 },
-  uWave: { value: WAVES.map(w => new THREE.Vector4(w.dirX, w.dirZ, w.k, w.amp)) },
-  uWaveP: { value: WAVES.map(w => new THREE.Vector2(w.omega, w.phase)) },
+  uWave: { value: Array.from(WAVES, w => new THREE.Vector4(w.dirX, w.dirZ, w.k, w.amp)) },
+  uWaveP: { value: Array.from(WAVES, w => new THREE.Vector2(w.rate, w.phase)) },
   uPier: { value: new THREE.Vector4(PIER.midX, PIER.midZ, PIER.halfX, PIER.halfZ) },
   uSunDir: { value: sunDir },
   uSunRefr: { value: new THREE.Vector3(eta * sunDir.x, eta * sunDir.y - kk, eta * sunDir.z).normalize() },
@@ -239,7 +240,7 @@ const sun = new THREE.DirectionalLight(new THREE.Color(1, 0.95, 0.86), sunI);
 sun.position.copy(sunDir).multiplyScalar(60);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 10, 120);
+Object.assign(sun.shadow, { camera: new THREE.OrthographicCamera(-20, 20, 20, -20, 10, 120) });
 scene.add(sun);
 
 // sky dome drawn at the far plane; the same two colours feed the water's far-field reflection
@@ -326,7 +327,8 @@ function tick(dt) {
   renderer.setRenderTarget(null);
   renderer.clippingPlanes = clipOff;
   water.visible = true;
-  if (sun.shadow.map) { U.uShadowMap.value = sun.shadow.map.texture; U.uShadowMatrix.value.copy(sun.shadow.matrix); U.uHasShadow.value = 1; }
+  const { map: depthMap, matrix: depthMatrix } = sun.shadow;
+  if (depthMap) { U.uShadowMap.value = depthMap.texture; U.uShadowMatrix.value.copy(depthMatrix); U.uHasShadow.value = 1; }
   renderer.render(scene, camera);
 }
 const clock = new THREE.Clock();

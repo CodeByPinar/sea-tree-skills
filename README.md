@@ -171,7 +171,7 @@ You can use it without Claude:
 import { createPlantKit } from './plants.js';
 
 const kit = createPlantKit({ scene, sunDir, sunColor });   // sunColor = light colour * intensity / PI
-kit.plant('olive', 0, 0);                                  // returns a THREE.Group
+kit.plant('olive', 0, 0);                                  // returns an Object3D
 kit.plant('cypress', 4, -2, { height: 8 });
 kit.plant('lavender', 1.5, 2);
 
@@ -192,7 +192,7 @@ function frame(dt) {
 `kit.plant(name, x, z, opts)` accepts `y` and `yaw` for every species, and size options such as
 `scale`, `height`, `radius` or `count` depending on the species.
 [`species.md`](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md) describes each species. `kit.species` is
-the list of names, and `kit.builders` exposes the building functions for adding a species that is not there.
+the list of names, and `kit.toolkit` exposes the building functions for adding a species that is not there.
 
 Reference files: [species](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md),
 [branches and bark](plugins/sea-tree/skills/threejs-procedural-trees/references/branches-and-bark.md),
@@ -291,7 +291,7 @@ sea-tree-skills/
 │           └── references/      species, branches and bark, foliage material, module
 ├── evals/                       test cases: 2 for the sea skill, 3 for the tree skill
 ├── examples/                    runnable code: sea-starter.html, plants.js, plant-gallery.html
-├── tools/                       embed_examples.py, which copies examples/ into the references
+├── tools/                       scripts that embed examples/ into the references and check the plugin's wording
 ├── docs/images/                 the pictures in this README
 ├── CONTRIBUTING.md
 └── LICENSE

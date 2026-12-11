@@ -170,7 +170,7 @@ belgesine kod bloğu olarak gömülüdür. Claude olmadan da kullanabilirsiniz:
 import { createPlantKit } from './plants.js';
 
 const kit = createPlantKit({ scene, sunDir, sunColor });   // sunColor = ışık rengi * şiddet / PI
-kit.plant('olive', 0, 0);                                  // bir THREE.Group döndürür
+kit.plant('olive', 0, 0);                                  // bir Object3D döndürür
 kit.plant('cypress', 4, -2, { height: 8 });
 kit.plant('lavender', 1.5, 2);
 
@@ -191,7 +191,7 @@ function frame(dt) {
 `kit.plant(ad, x, z, secenekler)` her türde `y` ve `yaw` kabul eder; türe göre `scale`, `height`,
 `radius` ya da `count` gibi boyut seçenekleri de vardır.
 [`species.md`](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md) her türü anlatır. `kit.species`
-ad listesidir; `kit.builders` ise listede olmayan bir türü eklemek için kurucuları açar.
+ad listesidir; `kit.toolkit` ise listede olmayan bir türü eklemek için kurucuları açar.
 
 Başvuru belgeleri (İngilizce): [türler](plugins/sea-tree/skills/threejs-procedural-trees/references/species.md),
 [dallar ve kabuk](plugins/sea-tree/skills/threejs-procedural-trees/references/branches-and-bark.md),
@@ -290,7 +290,7 @@ sea-tree-skills/
 │           └── references/      türler, dallar ve kabuk, yaprak malzemesi, modül
 ├── evals/                       test senaryoları: deniz için 2, ağaç için 3
 ├── examples/                    çalışan kod: sea-starter.html, plants.js, plant-gallery.html
-├── tools/                       embed_examples.py: examples/ içeriğini başvuru belgelerine kopyalar
+├── tools/                       örnekleri belgelere gömen ve eklenti metnini denetleyen betikler
 ├── docs/images/                 bu README'deki görüntüler
 ├── CONTRIBUTING.md
 └── LICENSE

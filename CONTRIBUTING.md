@@ -51,6 +51,14 @@ kabul etmez. Bu yüzden `plugins/sea-tree/` altında yalnızca Markdown, YAML, J
 python tools/embed_examples.py
 ```
 
+**Dizin kelime eşleştirir.** Claude dizini, `aCrown.xyz` ya da `THREE.Group` gibi gerçek bir alan adı
+uzantısıyla biten adları web adresi, `sh` gibi değişken adlarını da komut sayar ve sürümü reddeder.
+Eklentiye giren her metni şu betikle denetleyin; sıfır eşleşme vermelidir:
+
+```
+python tools/check_directory_words.py
+```
+
 Göndermeden önce:
 
 ```
@@ -116,6 +124,15 @@ blocks. If you change anything in `examples/`, regenerate the embedded copies:
 
 ```
 python tools/embed_examples.py
+```
+
+**The directory matches words.** The Claude directory reads names that end in a real top-level
+domain, such as `aCrown.xyz` or `THREE.Group`, as web addresses, and variable names such as `sh` as
+commands, and refuses the version. Check everything that goes into the plugin with this script; it
+must report zero matches:
+
+```
+python tools/check_directory_words.py
 ```
 
 Before you submit:

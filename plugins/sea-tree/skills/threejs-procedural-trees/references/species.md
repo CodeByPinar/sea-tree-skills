@@ -77,7 +77,7 @@ past horizontal at the outside (tilt 0.15 to 2.0). The frond's own geometry arch
 ## Shrubs and ground plants
 
 **Boxwood.** A sphere shell of small waxy leaves, foliage all the way round (`full`), mostly near
-the surface (`shell 0.75`), over a dark core slightly smaller than the shell. For a hedge, use a
+the surface (`inner 0.75`), over a dark core slightly smaller than the shell. For a hedge, use a
 box-shaped shell instead of a sphere and keep the density.
 
 **Lavender.** A `rosette` of 170 stems fanning from upright to 1.15. Each stem has grey leaves
